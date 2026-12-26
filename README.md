@@ -22,6 +22,7 @@ Referrals move through **To book > Booked > Seen > Note returned**.
   paid at the clinic.
 - The patient can **change the time** (same doctor, same kind of visit) or **cancel**, and so can the doctor, with a
   reason. A paid visit that is cancelled is refunded.
+- Doctors can set **weekly hours** for up to eight weeks at once, or change single days.
 - Doctors **set their own open times** and **write their own profile**, which they can hide. Patients pick from a
   **calendar**.
 - A doctor can refer only their own patients: ones they have seen, or whose family doctor they are.

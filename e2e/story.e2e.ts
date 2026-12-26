@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { card, fitsWidth, startAs, switchTo, tab, toast } from "./helpers";
+import { card, chat, fitsWidth, startAs, switchTo, tab, toast } from "./helpers";
 
 test("core flow: refer, book, review, note returned", async ({ page }) => {
   await startAs(page, "Dr. Elmira Tansay");
@@ -98,7 +98,7 @@ test("nervous: the patient messages the referring doctor and gets a reply", asyn
   await expect(card(page, "Ana Delmoro", "1 new")).toBeVisible();
   await fitsWidth(page);
   await card(page, "Ana Delmoro").click();
-  await expect(page.getByText("Test question: what happens at the visit?")).toBeVisible();
+  await expect(chat(page).getByText("Test question: what happens at the visit?")).toBeVisible();
   await page.getByRole("textbox", { name: "Message" }).fill("Test answer: a short history and a heart tracing.");
   await page.getByRole("button", { name: "Send" }).click();
   await toast(page, "Sent");
@@ -108,5 +108,5 @@ test("nervous: the patient messages the referring doctor and gets a reply", asyn
   await expect(page.getByText("Also sent by text and email (simulated)").first()).toBeVisible();
   await page.getByRole("navigation", { name: "Inbox" }).getByRole("link", { name: "Messages" }).click();
   await card(page, "Dr. Elmira Tansay").click();
-  await expect(page.getByText("Test answer: a short history")).toBeVisible();
+  await expect(chat(page).getByText("Test answer: a short history")).toBeVisible();
 });

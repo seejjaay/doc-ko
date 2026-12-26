@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Glyph } from "./art";
+import { Avatar } from "./avatar";
 import { clockTime, dateShort, km, peso, when } from "@/lib/format";
 import { STATUSES, STATUS_LABEL } from "@/lib/rules";
 import type { Doctor, HistoryEntry, Status } from "@/lib/types";
+
+export { Avatar };
 
 export function Chip({ status }: { status: Status }) {
   return <span className={`chip chip-${status}`}>{STATUS_LABEL[status]}</span>;
@@ -98,15 +101,6 @@ export function Timeline({ entries }: { entries: HistoryEntry[] }) {
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="card text-center text-muted">{children}</p>;
-}
-
-export function Avatar({ name, large }: { name: string; large?: boolean }) {
-  const letters = name.replace("Dr. ", "").split(" ").map((w) => w[0]).slice(0, 2).join("");
-  return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-sky-tint font-extrabold text-primary ${large ? "size-16 text-lead" : "size-12 text-body"}`}>
-      {letters}
-    </span>
-  );
 }
 
 export function AppointmentCard({ href, name, sub, startsAt, isOnline, status, attention }: {

@@ -8,9 +8,9 @@ import { checkCode, checkPassword, createCode, currentUser, endSession, startSes
 import { threadsFor } from "@/lib/chat";
 import { db } from "@/lib/db";
 import { findDemo, isUuid } from "@/lib/demo";
-import { peso, when } from "@/lib/format";
+import { dateKey, peso, when } from "@/lib/format";
 import { loadDemo, loadMessages } from "@/lib/queries";
-import { BLOCKER_LABEL, BLOCKERS, canRefer, statusOf } from "@/lib/rules";
+import { BLOCKER_LABEL, BLOCKERS, canRefer, statusOf, weeklyDates } from "@/lib/rules";
 import type { BlockerReason, Role, Urgency } from "@/lib/types";
 
 // Server actions are public endpoints. Each one checks who is signed in, reads only what that person owns,
@@ -411,6 +411,63 @@ export async function addSlot(date: string, time: string, online: boolean): Prom
     .insert({ demo_id: who.demo, doctor_id: who.user.id, starts_at: start.toISOString(), is_online: Boolean(online) });
   if (error) return fail(error.code === "23505" ? "You already have that time." : SAVE_FAILED);
   return done({ message: `Added ${when(start.toISOString())}` });
+}
+
+/** The same hours across the chosen weekdays for several weeks. Booked times are never touched. */
+export async function addWeekly(input: {
+  days: number[];
+  times: string[];
+  online: boolean;
+  weeks: number;
+  replace: boolean;
+}): Promise<Result> {
+  const who = await actor("doctor");
+  if (!who) return fail(SIGNED_OUT);
+  const { user, demo, world } = who;
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => Array.isArray(input.days) && input.days.includes(d));
+  const times = [...new Set(Array.isArray(input.times) ? input.times : [])].filter((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
+  if (!days.length) return fail("Choose at least one day.");
+  if (!times.length || times.length > 12) return fail("Add between 1 and 12 times.");
+  if (![1, 2, 4, 8].includes(input.weeks)) return fail("Choose how many weeks.");
+
+  const today = dateKey(world.now);
+  const last = dateKey(new Date(world.now.getTime() + input.weeks * 7 * 86_400_000));
+  const wanted = weeklyDates(today, input.weeks, days).flatMap((date) =>
+    times.map((time) => new Date(`${date}T${time}:00+08:00`).getTime()),
+  );
+  const mine = world.slots.filter((s) => s.doctorId === user.id && new Date(s.startsAt) > world.now);
+  const existing = new Set(mine.map((s) => Date.parse(s.startsAt)));
+  const fresh = wanted.filter((at) => !existing.has(at));
+  const open = mine.filter((s) => !world.taken.has(s.id));
+  const inPeriod = input.replace ? open.filter((s) => dateKey(s.startsAt) > today && dateKey(s.startsAt) <= last) : [];
+  const remove = inPeriod.filter((s) => !wanted.includes(Date.parse(s.startsAt)));
+  const change = inPeriod.filter((s) => wanted.includes(Date.parse(s.startsAt)) && s.isOnline !== Boolean(input.online));
+  // The database hands back at most 1,000 rows, so a demo copy stays under that.
+  if (open.length - remove.length + fresh.length > 250 || world.slots.length - remove.length + fresh.length > 900)
+    return fail("That's more open times than this demo holds. Choose fewer weeks or times.");
+  if (!fresh.length && !remove.length && !change.length) return fail("Those times are already on your schedule.");
+
+  if (fresh.length) {
+    const { error } = await db().from("slots").upsert(
+      fresh.map((at) => ({ demo_id: demo, doctor_id: user.id, starts_at: new Date(at).toISOString(), is_online: Boolean(input.online) })),
+      { onConflict: "demo_id,doctor_id,starts_at", ignoreDuplicates: true },
+    );
+    if (error) return fail(SAVE_FAILED);
+  }
+  if (change.length) {
+    const { error } = await db().from("slots").update({ is_online: Boolean(input.online) })
+      .eq("demo_id", demo).eq("doctor_id", user.id).in("id", change.map((s) => s.id));
+    if (error) return fail(SAVE_FAILED);
+  }
+  if (remove.length) {
+    const { error } = await db().from("slots").delete()
+      .eq("demo_id", demo).eq("doctor_id", user.id).in("id", remove.map((s) => s.id));
+    // 23503: one was booked a moment ago.
+    if (error) return fail(error.code === "23503" ? "A time was just booked. Try again." : SAVE_FAILED);
+  }
+  const parts = [fresh.length && `added ${fresh.length}`, remove.length && `removed ${remove.length}`, change.length && `updated ${change.length}`]
+    .filter(Boolean).join(", ");
+  return done({ message: `Schedule saved: ${parts}` });
 }
 
 export async function removeSlot(slotId: string): Promise<Result> {

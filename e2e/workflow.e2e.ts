@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { card, fitsWidth, otherDevice, signIn, startAs, switchTo, tab, toast } from "./helpers";
+import { card, chat, fitsWidth, otherDevice, signIn, startAs, switchTo, tab, toast } from "./helpers";
 
 test("a doctor cancels: the patient is told why and the doctor loses access", async ({ page }) => {
   await startAs(page, "Dr. Iris Valdemor");
@@ -43,7 +43,7 @@ test("a specialist's new open time can be booked by a patient", async ({ page })
   await tab(page, "Schedule").click();
   const date = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("Date").fill(date);
-  await page.getByLabel(/^Time/).fill("16:45");
+  await page.getByLabel("Time (Philippine time)").fill("16:45");
   await page.getByRole("button", { name: "Add time" }).click();
   await toast(page, "Added");
   await expect(page.getByRole("button", { name: /Remove .*4:45/ })).toBeVisible();
@@ -255,7 +255,7 @@ test("the doctors' thread is private and closes to a doctor who loses the visit"
 
   await switchTo(page, "Dr. Elmira Tansay");
   await page.goto(thread);
-  await expect(page.getByText("Test private: did a cream help before?")).toBeVisible();
+  await expect(chat(page).getByText("Test private: did a cream help before?")).toBeVisible();
   await expect(page.getByText("This conversation is closed.")).toBeVisible();
 });
 
@@ -382,4 +382,41 @@ test("the side menu opens only when asked", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+});
+
+test("conversations stay beside the open chat, so switching is one tap", async ({ page }) => {
+  await startAs(page, "Dr. Elmira Tansay");
+  await page.goto("/messages/p.ana.tansay");
+  await expect(page.getByRole("heading", { level: 2, name: "Ana Delmoro" })).toBeVisible();
+  await fitsWidth(page);
+  const wide = page.viewportSize()!.width >= 1024;
+  const others = wide ? page.getByRole("list", { name: "Conversations" }) : page.getByRole("navigation", { name: "Switch conversation" });
+  await others.getByRole("link", { name: /^Ben Caravilla/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Ben Caravilla" })).toBeVisible();
+  await expect(others.getByRole("link", { name: /^Ben Caravilla/ })).toHaveAttribute("aria-current", "page");
+});
+
+test("a doctor sets weekly hours in one go, without touching booked visits", async ({ page }) => {
+  await startAs(page, "Dr. Iris Valdemor");
+  await tab(page, "Schedule").click();
+  await page.getByText("Set my weekly hours").click();
+  await page.getByRole("button", { name: "Tuesday", exact: true }).click();
+  await page.getByRole("button", { name: "Thursday", exact: true }).click();
+  await page.getByLabel("Time 1").fill("18:15");
+  await page.getByLabel("For how long").selectOption("2");
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Set 4 times" }).click();
+  await toast(page, "Schedule saved: added 4");
+  await page.getByRole("button", { name: "Set 4 times" }).click();
+  await toast(page, "already on your schedule");
+
+  // Replace everything open in those weeks with Mondays only; Ana's booking stays.
+  await page.getByRole("button", { name: "Tuesday", exact: true }).click();
+  await page.getByRole("button", { name: "Thursday", exact: true }).click();
+  await page.getByRole("button", { name: "Monday", exact: true }).click();
+  await page.getByRole("checkbox", { name: /Replace my other open times/ }).check();
+  await page.getByRole("button", { name: "Set 2 times" }).click();
+  await toast(page, "removed");
+  await tab(page, "Visits").click();
+  await expect(card(page, "Ana Delmoro")).toBeVisible();
 });

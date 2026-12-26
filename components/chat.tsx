@@ -7,7 +7,10 @@ import { useAction } from "./actions-ui";
 /** Marks the conversation as read whenever a newer message is on screen. */
 export function MarkRead({ thread, latest }: { thread: string; latest: string }) {
   useEffect(() => {
-    if (latest) void markThreadRead(thread);
+    if (!latest) return;
+    void markThreadRead(thread);
+    // Open on the newest message, and follow new ones as they arrive.
+    document.querySelector('ol[aria-label="Messages"] > li:last-child')?.scrollIntoView({ block: "nearest" });
   }, [thread, latest]);
   return null;
 }
@@ -17,7 +20,7 @@ export function Composer({ thread }: { thread: string }) {
   const { run, pending } = useAction();
   return (
     <form
-      className="mt-5 flex items-end gap-2"
+      className="flex items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => sendMessage(thread, body), () => setBody(""));

@@ -39,6 +39,8 @@ export async function startAs(page: Page, name: string) {
   await expect(page).toHaveURL(homeOf(name));
 }
 
+export const chat = (page: Page) => page.getByRole("list", { name: "Messages" });
+
 export const card = (page: Page, ...texts: string[]) =>
   texts.reduce((found, text) => found.filter({ hasText: text }), page.locator("a.card")).first();
 

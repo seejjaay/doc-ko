@@ -186,3 +186,11 @@ export function canRefer(doctorId: string, patient: Patient, visits: Appointment
     visits.some((v) => v.patientId === patient.id && v.doctorId === doctorId && v.seenAt)
   );
 }
+
+/** The dates, from tomorrow and for so many weeks, that fall on the chosen weekdays (0 is Sunday). */
+export function weeklyDates(today: string, weeks: number, days: number[]) {
+  const start = new Date(`${today}T00:00:00Z`).getTime();
+  return Array.from({ length: weeks * 7 }, (_, i) => new Date(start + (i + 1) * 86_400_000))
+    .filter((d) => days.includes(d.getUTCDay()))
+    .map((d) => d.toISOString().slice(0, 10));
+}

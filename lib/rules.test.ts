@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canRefer, checkInDue, filterDoctors, isOffHours, NO_FILTER, openSlots, optionsFor, scheduleSummary, sharedWith, statusOf, suggest,
+  canRefer, checkInDue, weeklyDates, filterDoctors, isOffHours, NO_FILTER, openSlots, optionsFor, scheduleSummary, sharedWith, statusOf, suggest,
 } from "./rules";
 import type { Appointment, Doctor, Patient, Slot } from "./types";
 
@@ -128,5 +128,15 @@ describe("who a doctor may refer", () => {
   it("refuses anyone else, including a doctor with only a booking", () => {
     expect(canRefer("pricey", patient, [seen])).toBe(false);
     expect(canRefer("cheap", patient, [visit({ patientId: "ana", doctorId: "cheap" })])).toBe(false);
+  });
+});
+
+describe("weekly hours", () => {
+  it("picks the chosen weekdays from tomorrow, across a month and year end", () => {
+    // 2026-12-26 is a Saturday.
+    expect(weeklyDates("2026-12-26", 2, [1])).toEqual(["2026-12-28", "2027-01-04"]);
+    expect(weeklyDates("2026-12-26", 1, [6])).toEqual(["2027-01-02"]);
+    expect(weeklyDates("2026-12-26", 4, [1, 3])).toHaveLength(8);
+    expect(weeklyDates("2026-12-26", 1, [])).toEqual([]);
   });
 });

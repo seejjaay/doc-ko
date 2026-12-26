@@ -7,6 +7,7 @@ import { clockTime, dateKey, when } from "@/lib/format";
 import type { Status } from "@/lib/types";
 import { useAction } from "./actions-ui";
 import { Calendar, dayTitle, type DayMark } from "./calendar";
+import { WeeklyHours } from "./weekly-hours";
 import { Chip } from "./ui";
 
 export type ScheduleEntry = {
@@ -37,6 +38,11 @@ export function Schedule({ entries, today, last }: { entries: ScheduleEntry[]; t
 
   return (
     <div className="page-wide @container">
+    <details className="card mb-6">
+      <summary className="cursor-pointer font-extrabold">Set my weekly hours</summary>
+      <p className="mb-5 mt-1 text-small text-muted">The same days and times for several weeks, added in one go.</p>
+      <WeeklyHours today={today} />
+    </details>
     <div className="grid gap-6 @3xl:grid-cols-[26rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-8">
       <div className="@3xl:row-span-2">
         <Calendar marks={marks} selected={date} onSelect={setPicked} min={min} max={last} pickEmpty />
