@@ -7,6 +7,7 @@ import { signOut } from "@/app/actions";
 import { ROLE_LABEL } from "@/lib/accounts";
 import type { Role, User } from "@/lib/types";
 import { ResetButton, SwitchAccount } from "./dialogs";
+import { Logo } from "./logo";
 import { Avatar } from "./ui";
 
 const ICONS = {
@@ -79,6 +80,7 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
             <Icon name="menu" />
           </button>
           <p className="flex flex-1 flex-wrap items-center gap-x-2 text-lead font-extrabold">
+            <Logo />
             Doc-Ko <span className="chip chip-sample">Sample data</span>
           </p>
           <SwitchAccount currentId={user.id} className="cursor-pointer rounded-full shadow-md ring-2 ring-white">
@@ -91,7 +93,7 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
       <dialog ref={drawer} className="drawer" aria-label="Menu" onClick={(e) => e.target === drawer.current && drawer.current?.close()}>
         <div className="flex h-full flex-col gap-1 p-5">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <p className="text-card font-extrabold">Doc-Ko</p>
+            <p className="flex items-center gap-2 text-card font-extrabold"><Logo />Doc-Ko</p>
             <button type="button" className="btn btn-small !w-11 !px-0" aria-label="Close menu" onClick={() => drawer.current?.close()}>
               <Icon name="close" />
             </button>

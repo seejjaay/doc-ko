@@ -31,14 +31,14 @@ export const SPECIALTY_GLYPH: Record<string, keyof typeof PATHS> = {
 export function CareArt({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 160 160" className={className}>
-      <circle cx="84" cy="80" r="70" fill="#d9ecfa" />
-      <circle cx="128" cy="36" r="10" fill="#fdcd4d" />
-      <path d="M46 34c-8 2-12 8-12 18v14c0 20 14 34 30 34s30-14 30-34V52c0-10-4-16-12-18" fill="none" stroke="#2f6490" strokeWidth="7" strokeLinecap="round" />
-      <path d="M64 100v10c0 18 12 28 28 28s28-12 28-30V98" fill="none" stroke="#2f6490" strokeWidth="7" strokeLinecap="round" />
-      <circle cx="120" cy="84" r="17" fill="#4f87b8" />
+      <circle cx="84" cy="80" r="70" fill="#e8f1ff" />
+      <circle cx="128" cy="36" r="10" fill="#ff8f6b" />
+      <path d="M46 34c-8 2-12 8-12 18v14c0 20 14 34 30 34s30-14 30-34V52c0-10-4-16-12-18" fill="none" stroke="#1d63d8" strokeWidth="7" strokeLinecap="round" />
+      <path d="M64 100v10c0 18 12 28 28 28s28-12 28-30V98" fill="none" stroke="#1d63d8" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="120" cy="84" r="17" fill="#1d63d8" />
       <circle cx="120" cy="84" r="7" fill="#fff" />
-      <circle cx="46" cy="34" r="6" fill="#162842" />
-      <circle cx="82" cy="34" r="6" fill="#162842" />
+      <circle cx="46" cy="34" r="6" fill="#0e1f45" />
+      <circle cx="82" cy="34" r="6" fill="#0e1f45" />
     </svg>
   );
 }
@@ -48,15 +48,15 @@ export function CalendarArt({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 120 120" className={className}>
       <circle cx="66" cy="72" r="54" fill="#fff" opacity="0.12" />
-      <rect x="20" y="24" width="78" height="72" rx="14" fill="#eaf4fc" />
-      <rect x="20" y="24" width="78" height="22" rx="11" fill="#8cbce4" />
+      <rect x="20" y="24" width="78" height="72" rx="14" fill="#e8f1ff" />
+      <rect x="20" y="24" width="78" height="22" rx="11" fill="#a9ccff" />
       <rect x="36" y="14" width="8" height="22" rx="4" fill="#fff" />
       <rect x="74" y="14" width="8" height="22" rx="4" fill="#fff" />
       {[0, 1, 2].flatMap((x) => [0, 1].map((y) => (
-        <rect key={`${x}${y}`} x={32 + x * 20} y={55 + y * 18} width="14" height="12" rx="3" fill="#8cbce4" />
+        <rect key={`${x}${y}`} x={32 + x * 20} y={55 + y * 18} width="14" height="12" rx="3" fill="#a9ccff" />
       )))}
-      <circle cx="94" cy="90" r="20" fill="#fdcd4d" />
-      <path d="m85 90 6 6 12-12" fill="none" stroke="#162842" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="94" cy="90" r="20" fill="#ff8f6b" />
+      <path d="m85 90 6 6 12-12" fill="none" stroke="#0e1f45" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

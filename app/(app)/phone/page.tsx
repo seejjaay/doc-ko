@@ -11,7 +11,7 @@ export default async function Phone() {
   const request = await headers();
   const host = request.get("x-forwarded-host") ?? request.get("host");
   const url = `${request.get("x-forwarded-proto") ?? "https"}://${host}/join/${demo}`;
-  const code = await QRCode.toDataURL(url, { width: 480, margin: 2, color: { dark: "#162842", light: "#ffffff" } });
+  const code = await QRCode.toDataURL(url, { width: 480, margin: 2, color: { dark: "#0e1f45", light: "#ffffff" } });
 
   return (
     <>

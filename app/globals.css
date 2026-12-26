@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #162842;
-  --color-muted: #52627d;
-  --color-primary: #2f6490;
-  --color-primary-dark: #24507a;
-  --color-blue: #4f87b8;
-  --color-sky: #8cbce4;
-  --color-sky-tint: #eaf4fc;
-  --color-sun: #fdcd4d;
-  --color-butter: #f9e292;
-  --color-butter-tint: #fef7da;
+  --color-navy: #0e1f45;
+  --color-muted: #51607f;
+  --color-primary: #1d63d8;
+  --color-primary-dark: #174fb0;
+  --color-blue: #3b86f5;
+  --color-sky: #a9ccff;
+  --color-sky-tint: #e8f1ff;
+  --color-sun: #ff8f6b;
+  --color-butter: #ffc3ae;
+  --color-butter-tint: #fff0ea;
   --color-sage: #959d6e;
   --color-sage-tint: #edefe2;
-  --color-line: #e4ebf5;
-  --color-canvas: #f2f7fd;
+  --color-line: #dde7f8;
+  --color-canvas: #f4f8ff;
   --color-danger: #a3342a;
 
   --font-sans: var(--font-nunito), system-ui, sans-serif;
@@ -55,10 +55,10 @@
     border: 1px solid var(--color-line);
     border-radius: 1.4rem;
     padding: 1.4rem;
-    box-shadow: 0 10px 28px rgb(47 100 144 / 0.07);
+    box-shadow: 0 10px 28px rgb(29 99 216 / 0.07);
   }
   .card-link { color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s; }
-  .card-link:hover { border-color: var(--color-sky); box-shadow: 0 12px 30px rgb(47 100 144 / 0.14); }
+  .card-link:hover { border-color: var(--color-sky); box-shadow: 0 12px 30px rgb(29 99 216 / 0.14); }
   .card-attention { background: var(--color-butter-tint); border-color: var(--color-butter); }
 
   .hero {
@@ -67,8 +67,8 @@
     border-radius: 1.6rem;
     padding: 1.6rem;
     color: #fff;
-    background: linear-gradient(115deg, #3b76a9, #2a5b86);
-    box-shadow: 0 16px 34px rgb(47 100 144 / 0.28);
+    background: linear-gradient(115deg, #1f66dc, #17489c);
+    box-shadow: 0 16px 34px rgb(29 99 216 / 0.28);
   }
 
   .tile {
@@ -81,7 +81,7 @@
     border: 1px solid var(--color-line);
     border-radius: 1.2rem;
     background: #fff;
-    box-shadow: 0 8px 20px rgb(47 100 144 / 0.07);
+    box-shadow: 0 8px 20px rgb(29 99 216 / 0.07);
     color: inherit;
     text-align: center;
     text-decoration: none;
@@ -158,7 +158,7 @@
     padding: 1.5rem;
     color: var(--color-navy);
   }
-  .dialog::backdrop { background: rgb(22 40 66 / 0.45); }
+  .dialog::backdrop { background: rgb(14 31 69 / 0.45); }
 
   .drawer {
     margin: 0 auto 0 0;
@@ -169,10 +169,10 @@
     border-radius: 0 1.5rem 1.5rem 0;
     padding: 0;
     color: var(--color-navy);
-    box-shadow: 0 0 40px rgb(22 40 66 / 0.2);
+    box-shadow: 0 0 40px rgb(14 31 69 / 0.2);
   }
   .drawer[open] { animation: slide-in 0.2s ease; }
-  .drawer::backdrop { background: rgb(22 40 66 / 0.35); }
+  .drawer::backdrop { background: rgb(14 31 69 / 0.35); }
   @keyframes slide-in { from { translate: -100% 0; } }
 
   .skip { position: absolute; left: 0.5rem; top: -6rem; z-index: 40; }

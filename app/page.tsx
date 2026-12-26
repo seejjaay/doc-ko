@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { CareArt } from "@/components/art";
 import { LoginForm, MobileForm } from "@/components/login-form";
+import { Logo } from "@/components/logo";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, HOME, ROLE_LABEL } from "@/lib/accounts";
 import { currentUser } from "@/lib/auth";
 import type { Role } from "@/lib/types";
@@ -18,10 +18,10 @@ export default async function SignIn() {
     <main id="main" className="mx-auto grid max-w-5xl gap-10 px-5 py-10 lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:py-20">
       <div>
         <p className="flex items-center gap-2 text-card font-extrabold">
+          <Logo className="size-11" />
           Doc-Ko <span className="chip chip-sample">Sample data</span>
         </p>
-        <CareArt className="mt-6 w-28 lg:w-36" />
-        <h1 className="mt-4">
+        <h1 className="mt-8">
           Your doctor, <span className="text-primary">your choice.</span>
         </h1>
         <p className="mt-4 text-lead text-muted">
