@@ -4,18 +4,19 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { DEMO_ACCOUNTS, HOME } from "@/lib/accounts";
-import { checkPassword, currentUser, endSession, startSession } from "@/lib/auth";
+import { checkCode, checkPassword, createCode, currentUser, endSession, startSession } from "@/lib/auth";
+import { threadsFor } from "@/lib/chat";
 import { db } from "@/lib/db";
 import { findDemo, isUuid } from "@/lib/demo";
 import { peso, when } from "@/lib/format";
-import { loadDemo } from "@/lib/queries";
+import { loadDemo, loadMessages } from "@/lib/queries";
 import { BLOCKER_LABEL, BLOCKERS, canRefer, statusOf } from "@/lib/rules";
 import type { BlockerReason, Role, Urgency } from "@/lib/types";
 
 // Server actions are public endpoints. Each one checks who is signed in, reads only what that person owns,
 // and validates everything the browser sent.
 
-export type Result = { ok: boolean; message: string; href?: string };
+export type Result = { ok: boolean; message: string; href?: string; code?: string };
 
 const fail = (message: string): Result => ({ ok: false, message });
 const SIGNED_OUT = "You've been signed out. Sign in again to continue.";
@@ -63,6 +64,24 @@ export async function signIn(email: string, password: string): Promise<Result> {
   const id = await checkPassword(email, password);
   const account = DEMO_ACCOUNTS.find((a) => a.id === id);
   if (!account) return fail("That email and password don't match a demo account.");
+  if (account.role === "patient") return fail("Patients sign in with their mobile number.");
+  await startSession(account.id);
+  return done({ message: `Signed in as ${account.name}`, href: HOME[account.role] });
+}
+
+const digits = (value: unknown) => (typeof value === "string" ? value.replace(/\D/g, "").slice(0, 15) : "");
+
+export async function requestCode(phone: string): Promise<Result> {
+  const code = await createCode(digits(phone));
+  return code
+    ? { ok: true, message: "Code ready", code }
+    : fail("That number isn't registered with a clinic. Try one of the sample numbers.");
+}
+
+export async function signInWithCode(phone: string, code: string): Promise<Result> {
+  const id = await checkCode(digits(phone), digits(code));
+  const account = DEMO_ACCOUNTS.find((a) => a.id === id);
+  if (!account) return fail("That code isn't right or has expired. Ask for a new one.");
   await startSession(account.id);
   return done({ message: `Signed in as ${account.name}`, href: HOME[account.role] });
 }
@@ -157,20 +176,6 @@ export async function createReferral(input: {
   await record(demo, { referralId: data.id }, `${user.name} sent the referral.`, [patient.id],
     `${user.name} referred you to ${input.specialty.toLowerCase()}.`);
   return done({ message: `Referral sent to ${patient.name}`, href: `/doctor/referrals/${data.id}` });
-}
-
-export async function answerQuestion(referralId: string, answer: string): Promise<Result> {
-  const who = await actor("doctor");
-  if (!who) return fail(SIGNED_OUT);
-  const referral = who.world.referrals.find((r) => r.id === referralId);
-  if (!referral?.blocker?.question) return fail("There is no question to answer.");
-  const value = text(answer, 500);
-  if (!value) return fail("Write your answer, up to 500 characters.");
-  const { error } = await db().from("blockers").update({ answer: value })
-    .eq("demo_id", who.demo).eq("referral_id", referral.id);
-  if (error) return fail(SAVE_FAILED);
-  await record(who.demo, { referralId: referral.id }, `${who.user.name} answered the question.`, [referral.patientId]);
-  return done({ message: "Answer sent to the patient" });
 }
 
 // --- Patient ---
@@ -274,20 +279,43 @@ export async function setBlocker(referralId: string, reason: string): Promise<Re
   return done({ message: `${who.world.doctor(referral.referrerId)?.name ?? "Your doctor"} can see what's in the way` });
 }
 
-export async function askQuestion(referralId: string, question: string): Promise<Result> {
-  const who = await actor("patient");
-  if (!who) return fail(SIGNED_OUT);
-  const referral = who.world.referrals.find((r) => r.id === referralId);
-  if (!referral) return fail(MISSING);
-  const value = text(question, 500);
-  if (!value) return fail("Write your question, up to 500 characters.");
-  const { error } = await db().from("blockers").upsert(
-    { referral_id: referral.id, demo_id: who.demo, reason: "nervous", question: value, answer: null },
-    { onConflict: "referral_id" },
-  );
+// --- Messages ---
+
+/** The signed-in person, their data and the conversations they're allowed into. */
+async function chat() {
+  const user = await currentUser();
+  if (!user) return null;
+  const who = await actor(user.role);
+  if (!who) return null;
+  const messages = await loadMessages(who.demo);
+  const threads = threadsFor(who.user, who.world.appointments, who.world.referrals, who.world.received,
+    messages.map((m) => m.thread));
+  return { ...who, messages, threads };
+}
+
+export async function sendMessage(threadId: string, body: string): Promise<Result> {
+  const found = await chat();
+  if (!found) return fail(SIGNED_OUT);
+  const thread = found.threads.find((t) => t.id === threadId);
+  if (!thread) return fail("You can't message about this any more.");
+  if (!thread.canSend) return fail("This conversation is closed.");
+  const value = text(body, 1000);
+  if (!value) return fail("Write a message, up to 1,000 characters.");
+  if (found.messages.length >= 500) return fail("This demo copy is full. Reset the demo data to continue.");
+  const { error } = await db().from("messages")
+    .insert({ demo_id: found.demo, thread: thread.id, sender_id: found.user.id, body: value });
   if (error) return fail(SAVE_FAILED);
-  await record(who.demo, { referralId: referral.id }, `${who.user.name} asked a question.`, [referral.referrerId]);
-  return done({ message: "Question sent to your doctor" });
+  return done({ message: "Sent" });
+}
+
+/** Called when a conversation is opened. The badge catches up on the next refresh. */
+export async function markThreadRead(threadId: string) {
+  const found = await chat();
+  if (!found?.threads.some((t) => t.id === threadId)) return;
+  await db().from("message_reads").upsert(
+    { demo_id: found.demo, account_id: found.user.id, thread: threadId, read_at: new Date().toISOString() },
+    { onConflict: "demo_id,account_id,thread" },
+  );
 }
 
 // --- Patient or doctor ---

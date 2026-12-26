@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { answerQuestion, createReferral, saveProfile } from "@/app/actions";
+import { createReferral, saveProfile } from "@/app/actions";
 import { peso } from "@/lib/format";
 import { URGENCY_LABEL } from "@/lib/rules";
 import type { Doctor, Profile, Urgency } from "@/lib/types";
@@ -87,26 +87,6 @@ export function ReferralForm({ patients, specialists, initialPatientId }: {
           {pending ? "Sending" : "Send referral"}
         </button>
       </div>
-    </form>
-  );
-}
-
-export function AnswerForm({ referralId }: { referralId: string }) {
-  const [answer, setAnswer] = useState("");
-  const { run, pending } = useAction();
-  return (
-    <form
-      className="mt-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => answerQuestion(referralId, answer));
-      }}
-    >
-      <label className="label" htmlFor="answer">Your answer</label>
-      <textarea id="answer" className="field" rows={3} maxLength={500} value={answer} onChange={(e) => setAnswer(e.target.value)} />
-      <button className="btn btn-primary mt-3" disabled={pending || !answer.trim()}>
-        {pending ? "Sending" : "Send answer"}
-      </button>
     </form>
   );
 }

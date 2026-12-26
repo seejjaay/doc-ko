@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { patientThread } from "@/lib/chat";
 import type { Demo } from "@/lib/queries";
 import { optionsFor, scheduleSummary, suggest } from "@/lib/rules";
 import type { Referral } from "@/lib/types";
-import { QuestionForm, ReasonButtons } from "./checkin-controls";
+import { ReasonButtons } from "./checkin-controls";
 import { DoctorFacts, visitTime } from "./ui";
 
 /** "What's stopping you?" Server-rendered so only the patient's own page holds the suggestions. */
@@ -59,13 +60,10 @@ export function CheckIn({ demo, referral }: { demo: Demo; referral: Referral }) 
 
       {reason === "nervous" && (
         <div className="card mt-6">
-          {referral.blocker?.question && (
-            <dl className="rows mb-5">
-              <div><dt>You asked</dt><dd>{referral.blocker.question}</dd></div>
-              <div><dt>{referrer.name} answered</dt><dd>{referral.blocker.answer ?? "Waiting for an answer."}</dd></div>
-            </dl>
-          )}
-          <QuestionForm referralId={referral.id} referrer={referrer.name} asked={!!referral.blocker?.question} />
+          <p>Ask {referrer.name} anything about this referral before you decide.</p>
+          <Link href={`/messages/${patientThread(referral.patientId, referral.referrerId)}`} className="btn btn-primary mt-4 w-full">
+            Message {referrer.name}
+          </Link>
           <p className="mt-3 text-small text-muted">
             Doc-Ko gives no medical advice. In an emergency, go to the nearest emergency room.
           </p>

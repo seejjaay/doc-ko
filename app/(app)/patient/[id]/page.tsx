@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckIn } from "@/components/checkin";
+import { MessageLink } from "@/components/message-link";
 import { PageHead, Progress, Timeline } from "@/components/ui";
 import { OutsideToggle } from "@/components/visit-actions";
 import { VisitCard } from "@/components/visit-card";
 import { requireUser } from "@/lib/auth";
+import { patientThread } from "@/lib/chat";
 import { day, peso } from "@/lib/format";
 import { loadDemo, loadHistory } from "@/lib/queries";
 import { checkInDue, statusOf, URGENCY_LABEL } from "@/lib/rules";
@@ -75,6 +77,11 @@ export default async function PatientReferral({ params, searchParams }: PageProp
           </div>
         </>
       )}
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <MessageLink thread={patientThread(user.id, referrer.id)} name={referrer.name} />
+        {doctor && doctor.id !== referrer.id && <MessageLink thread={patientThread(user.id, doctor.id)} name={doctor.name} />}
+      </div>
 
       <Timeline entries={await loadHistory(demo, { referralId: referral.id })} />
     </>

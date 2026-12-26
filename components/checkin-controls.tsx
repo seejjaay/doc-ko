@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { askQuestion, setBlocker } from "@/app/actions";
+import { setBlocker } from "@/app/actions";
 import { BLOCKERS } from "@/lib/rules";
 import type { BlockerReason } from "@/lib/types";
 import { useAction } from "./actions-ui";
@@ -23,31 +22,5 @@ export function ReasonButtons({ referralId, selected }: { referralId: string; se
         </button>
       ))}
     </div>
-  );
-}
-
-export function QuestionForm({ referralId, referrer, asked }: { referralId: string; referrer: string; asked: boolean }) {
-  const [question, setQuestion] = useState("");
-  const { run, pending } = useAction();
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => askQuestion(referralId, question), () => setQuestion(""));
-      }}
-    >
-      <label className="label" htmlFor="question">{asked ? "Ask another question (replaces the last one)" : `Your question for ${referrer}`}</label>
-      <textarea
-        id="question"
-        className="field"
-        rows={3}
-        maxLength={500}
-        value={question}
-        onChange={(e) => setQuestion(e.target.value)}
-      />
-      <button className="btn btn-primary mt-3" disabled={pending || !question.trim()}>
-        {pending ? "Sending" : "Send question"}
-      </button>
-    </form>
   );
 }

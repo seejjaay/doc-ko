@@ -24,7 +24,6 @@ export default async function SentReferrals() {
         </span>
         <span className="mt-1 block text-muted">{r.specialty}, sent {day(r.createdAt)}</span>
         {stuck(r) && <span className="mt-1 block font-bold">Stuck: {BLOCKER_LABEL[r.blocker!.reason]}</span>}
-        {stuck(r) && r.blocker?.question && !r.blocker.answer && <span className="block">A question is waiting for you</span>}
         {r.outsideAt && <span className="chip mt-2">Outside doctor</span>}
       </Link>
     </li>

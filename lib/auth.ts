@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -24,6 +24,39 @@ export async function checkPassword(email: string, password: string): Promise<st
   const expected = Buffer.from(stored, "hex");
   const actual = await derive(password, Buffer.from(salt, "hex"), expected.length);
   return timingSafeEqual(actual, expected) ? data.id : null;
+}
+
+const CODE_MINUTES = 5;
+const hashCode = (accountId: string, code: string) => createHash("sha256").update(`${accountId}:${code}`).digest("hex");
+
+/**
+ * A one-time code for a patient's mobile number. Nothing is texted in this demo, so the code is handed back
+ * to be shown on screen; a real deployment would send it by SMS and never return it.
+ */
+export async function createCode(phone: string): Promise<string | null> {
+  const { data } = await db().from("accounts").select("id").eq("phone", phone).maybeSingle();
+  if (!data) return null;
+  const code = String(randomInt(100_000, 1_000_000));
+  const { error } = await db().from("otp_codes").upsert({
+    account_id: data.id, code_hash: hashCode(data.id, code), attempts: 0,
+    expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  return code;
+}
+
+/** Returns the account id if the code is right, unexpired and not already guessed at five times. */
+export async function checkCode(phone: string, code: string): Promise<string | null> {
+  const { data: account } = await db().from("accounts").select("id").eq("phone", phone).maybeSingle();
+  if (!account) return null;
+  const { data: row } = await db().from("otp_codes").select("*").eq("account_id", account.id).maybeSingle();
+  if (!row || row.attempts >= 5 || new Date(row.expires_at) <= new Date()) return null;
+  if (row.code_hash !== hashCode(account.id, code)) {
+    await db().from("otp_codes").update({ attempts: row.attempts + 1 }).eq("account_id", account.id);
+    return null;
+  }
+  await db().from("otp_codes").delete().eq("account_id", account.id);
+  return account.id;
 }
 
 /** Signs this browser in, and gives it a private copy of the sample data if it has none yet. */
@@ -65,11 +98,11 @@ export async function endSession() {
 export const currentUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(SESSION)?.value;
   if (!token) return null;
-  const { data, error } = await db().from("sessions").select("expires_at, accounts(id, email, role)")
+  const { data, error } = await db().from("sessions").select("expires_at, accounts(id, email, role, phone)")
     .eq("token_hash", hashSession(token)).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data || new Date(data.expires_at) <= new Date()) return null;
-  const account = data.accounts as unknown as { id: string; email: string; role: string } | null;
+  const account = data.accounts as unknown as { id: string; email: string; role: string; phone: string | null } | null;
   if (!account) return null;
   // The database still tells referrers and specialists apart; in the app every one of them is a doctor.
   const role: Role = account.role === "patient" ? "patient" : "doctor";

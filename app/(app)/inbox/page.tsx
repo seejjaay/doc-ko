@@ -1,4 +1,5 @@
 import { openNotice } from "@/app/actions";
+import { InboxTabs } from "@/components/inbox-tabs";
 import { ReadAll } from "@/components/read-all";
 import { Empty, PageHead } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -13,6 +14,7 @@ export default async function Inbox() {
   return (
     <>
       <PageHead title="Inbox" />
+      <InboxTabs active="updates" />
       {notices.some((n) => !n.readAt) && <ReadAll />}
       <ul className="grid gap-3">
         {notices.map((n) => (
@@ -29,6 +31,14 @@ export default async function Inbox() {
                 </span>
               </button>
             </form>
+            {user.role === "patient" && (
+              <details className="mt-1 px-2 text-small text-muted">
+                <summary className="cursor-pointer">Also sent by text and email (simulated)</summary>
+                <p className="mt-1">
+                  To {user.phone} and {user.email}: &quot;You have an update in Doc-Ko. Sign in to read it.&quot;
+                </p>
+              </details>
+            )}
           </li>
         ))}
       </ul>

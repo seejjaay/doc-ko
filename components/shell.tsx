@@ -41,7 +41,9 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
   const path = usePathname();
   const items = [...NAV[user.role], { href: "/inbox", label: "Inbox", icon: "inbox" as const }, { href: "/account", label: "Account", icon: "user" as const }];
   // The longest matching address wins, so "/patient/find" doesn't also light up "Home".
-  const active = items.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // Messages sit beside updates, inside the inbox.
+  const here = path.startsWith("/messages") ? "/inbox" : path;
+  const active = items.filter((i) => here === i.href || here.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   const link = (item: (typeof items)[number], compact: boolean) => (
     <Link

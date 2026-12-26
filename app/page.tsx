@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { CareArt } from "@/components/art";
-import { LoginForm } from "@/components/login-form";
+import { LoginForm, MobileForm } from "@/components/login-form";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, HOME, ROLE_LABEL } from "@/lib/accounts";
 import { currentUser } from "@/lib/auth";
 import type { Role } from "@/lib/types";
@@ -53,9 +53,17 @@ export default async function SignIn() {
         </section>
 
         <section className="card">
-          <h2>Or use email and password</h2>
+          <h2>Patients: use your mobile number</h2>
           <p className="mt-1 text-small text-muted">
-            Every demo account is <strong>name@doc-ko.example</strong> with the password <strong>{DEMO_PASSWORD}</strong>.
+            Sample numbers: <strong>0900 000 0001</strong> (Ana) and <strong>0900 000 0002</strong> (Ben). Nothing is texted.
+          </p>
+          <MobileForm />
+        </section>
+
+        <section className="card">
+          <h2>Doctors: email and password</h2>
+          <p className="mt-1 text-small text-muted">
+            Every doctor account is <strong>name@doc-ko.example</strong> with the password <strong>{DEMO_PASSWORD}</strong>.
           </p>
           <LoginForm />
         </section>

@@ -4,7 +4,9 @@ export type Urgency = "routine" | "soon" | "urgent";
 export type BlockerReason = "cost" | "schedule" | "distance" | "nervous";
 export type SortKey = "recommended" | "cost" | "soonest" | "distance";
 
-export type User = { id: string; role: Role; email: string; name: string };
+export type User = { id: string; role: Role; email: string; name: string; phone: string | null };
+
+export type Message = { id: string; thread: string; senderId: string; body: string; createdAt: string };
 
 export type Doctor = {
   id: string;
@@ -60,7 +62,7 @@ export type Appointment = {
   createdAt: string;
 };
 
-export type Blocker = { reason: BlockerReason; question: string | null; answer: string | null };
+export type Blocker = { reason: BlockerReason };
 
 export type Referral = {
   id: string;

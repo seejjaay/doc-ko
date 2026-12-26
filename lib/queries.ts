@@ -1,8 +1,10 @@
 import "server-only";
+import { cache } from "react";
+import { threadsFor } from "./chat";
 import { db } from "./db";
 import { openSlots } from "./rules";
 import type {
-  Appointment, Doctor, HistoryEntry, Notice, Patient, Profile, Referral, Slot, User,
+  Appointment, Doctor, HistoryEntry, Message, Notice, Patient, Profile, Referral, Slot, User,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows come back untyped from the database */
@@ -35,7 +37,7 @@ const toPayment = (p: any) => (p ? { amountPhp: p.amount_php as number, refunded
  * One visitor's demo copy, cut down to what the signed-in person may see. Every page and action reads
  * through here, so a record that isn't theirs simply isn't found.
  */
-export async function loadDemo(demo: string, user: User) {
+export const loadDemo = cache(async (demo: string, user: User) => {
   const [people, profileRows, slotRows, referralRows, visitRows, blockerRows, paymentRows] = await Promise.all([
     loadPeople(),
     db().from("doctor_profiles").select("*").eq("demo_id", demo),
@@ -80,7 +82,7 @@ export async function loadDemo(demo: string, user: User) {
       urgency: r.urgency, recommendedDoctorId: r.recommended_doctor_id, onlineAllowed: r.online_allowed,
       createdAt: r.created_at,
       appointment: all.find((a) => a.referralId === r.id) ?? null,
-      blocker: blocker ? { reason: blocker.reason, question: blocker.question, answer: blocker.answer } : null,
+      blocker: blocker ? { reason: blocker.reason } : null,
       outsideAt: r.outside_at,
     };
   });
@@ -104,7 +106,7 @@ export async function loadDemo(demo: string, user: User) {
     patient: (id: string) => people.patients.find((p) => p.id === id),
     profile: (id: string) => profiles.find((p) => p.doctorId === id),
   };
-}
+});
 
 export type Demo = Awaited<ReturnType<typeof loadDemo>>;
 
@@ -132,4 +134,24 @@ export async function countUnread(demo: string, accountId: string) {
     .eq("demo_id", demo).eq("account_id", accountId).is("read_at", null);
   if (error) throw new Error(error.message);
   return count ?? 0;
+}
+
+export const loadMessages = cache(async (demo: string): Promise<Message[]> => {
+  const result = await db().from("messages").select("*").eq("demo_id", demo).order("created_at").limit(1000);
+  return rows(result).map((r) => ({ id: r.id, thread: r.thread, senderId: r.sender_id, body: r.body, createdAt: r.created_at }));
+});
+
+/** The signed-in person's conversations, each with its messages and how many are new to them. */
+export async function loadThreads(demo: string, user: User) {
+  const [world, messages, reads] = await Promise.all([
+    loadDemo(demo, user),
+    loadMessages(demo),
+    db().from("message_reads").select("*").eq("demo_id", demo).eq("account_id", user.id),
+  ]);
+  const seen = new Map<string, string>(rows(reads).map((r) => [r.thread, r.read_at]));
+  return threadsFor(user, world.appointments, world.referrals, world.received, messages.map((m) => m.thread)).map((t) => {
+    const list = messages.filter((m) => m.thread === t.id);
+    const since = new Date(seen.get(t.id) ?? 0);
+    return { ...t, messages: list, unread: list.filter((m) => m.senderId !== user.id && new Date(m.createdAt) > since).length };
+  });
 }

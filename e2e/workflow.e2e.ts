@@ -199,17 +199,64 @@ test("nobody can open another person's records", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("email and password sign-in", async ({ page }) => {
-  // Typing passwords is tested on the local copy only.
+test("patients sign in with a mobile number, doctors with a password", async ({ page }) => {
+  // Typing codes and passwords is tested on the local copy only.
   test.skip(!!process.env.BASE_URL, "local only");
   await page.goto("/");
-  await page.getByLabel("Email").fill("ana@doc-ko.example");
-  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await toast(page, "don't match");
-  await page.getByLabel("Password", { exact: true }).fill("dockodemo2026");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Mobile number").fill("0900 000 0001");
+  await page.getByRole("button", { name: "Send code" }).click();
+  const code = (await page.getByText(/Demo code:/).locator("strong").textContent())!;
+  await page.getByLabel("6-digit code").fill(code === "000000" ? "111111" : "000000");
+  await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
+  await toast(page, "isn't right or has expired");
+  await page.getByLabel("6-digit code").fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
   await expect(page).toHaveURL(/\/patient$/);
+
+  await tab(page, "Account").click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill("tansay@doc-ko.example");
+  await page.getByLabel("Password", { exact: true }).fill("dockodemo2026");
+  await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/doctor$/);
+});
+
+test("the doctors' thread is private and closes to a doctor who loses the visit", async ({ page }) => {
+  await startAs(page, "Dr. Iris Valdemor");
+  await card(page, "Ana Delmoro").click();
+  await expect(page).toHaveURL(/\/doctor\/visits\//);
+  const visit = page.url();
+  await page.getByRole("link", { name: "Message Dr. Elmira Tansay" }).click();
+  await expect(page.getByText("Private to you two, about Ana Delmoro.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Message" }).fill("Test private: did a cream help before?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await toast(page, "Sent");
+  const thread = page.url();
+
+  await switchTo(page, "Ana Delmoro");
+  await page.goto(thread);
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(page.getByText("Test private")).toHaveCount(0);
+  const raw = await (await page.request.get(thread)).text();
+  expect(raw).not.toContain("Test private");
+
+  await switchTo(page, "Ben Caravilla");
+  await page.goto("/messages/p.ana.valdemor");
+  await expect(page).toHaveURL(/\/messages$/);
+
+  await switchTo(page, "Dr. Iris Valdemor");
+  await page.goto(visit);
+  await page.getByRole("button", { name: "Cancel visit" }).click();
+  await page.getByRole("dialog").getByLabel("Reason for the patient").fill("Test reason: away that week.");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel visit" }).click();
+  await toast(page, "Visit cancelled");
+  await page.goto(thread);
+  await expect(page).toHaveURL(/\/messages$/);
+
+  await switchTo(page, "Dr. Elmira Tansay");
+  await page.goto(thread);
+  await expect(page.getByText("Test private: did a cream help before?")).toBeVisible();
+  await expect(page.getByText("This conversation is closed.")).toBeVisible();
 });
 
 test("a second device joins the same demo copy", async ({ page, browser }) => {

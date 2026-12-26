@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { AnswerForm } from "@/components/doctor-forms";
+import { MessageLink } from "@/components/message-link";
 import { PageHead, Progress, Timeline, visitTime } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { doctorThread, patientThread } from "@/lib/chat";
 import { day, when } from "@/lib/format";
 import { loadDemo, loadHistory } from "@/lib/queries";
 import { BLOCKER_LABEL, statusOf, URGENCY_LABEL } from "@/lib/rules";
@@ -38,12 +39,6 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
         <section className={`card mt-6 ${status === "to_book" ? "card-attention" : ""}`}>
           <h2>{status === "to_book" ? "What's stopping them" : "What was in the way"}</h2>
           <p className="mt-2 font-bold">{BLOCKER_LABEL[blocker.reason]}</p>
-          {blocker.question && (
-            <>
-              <p className="mt-3">&quot;{blocker.question}&quot;</p>
-              {blocker.answer ? <p className="mt-2 text-muted">You answered: {blocker.answer}</p> : <AnswerForm referralId={referral.id} />}
-            </>
-          )}
         </section>
       )}
 
@@ -68,6 +63,11 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
         <div><dt>Online visit</dt><dd>{referral.onlineAllowed ? "Allowed" : "Not allowed"}</dd></div>
         <div><dt>Sent</dt><dd>{day(referral.createdAt)}</dd></div>
       </dl>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <MessageLink thread={patientThread(patient.id, user.id)} name={patient.name} />
+        {doctor && <MessageLink thread={doctorThread(referral.id, doctor.id)} name={doctor.name} />}
+      </div>
 
       <Timeline entries={await loadHistory(demo, { referralId: referral.id })} />
     </>

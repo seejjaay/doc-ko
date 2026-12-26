@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import { MessageLink } from "@/components/message-link";
 import { PageHead, Timeline } from "@/components/ui";
 import { VisitCard } from "@/components/visit-card";
 import { requireUser } from "@/lib/auth";
+import { patientThread } from "@/lib/chat";
 import { loadDemo, loadHistory } from "@/lib/queries";
 import { statusOf } from "@/lib/rules";
 
@@ -19,6 +21,9 @@ export default async function PatientVisit({ params }: PageProps<"/patient/visit
     <>
       <PageHead title={doctor.specialty} back={{ href: "/patient", label: "home" }} status={statusOf({ appointment: visit })} />
       <VisitCard visit={visit} doctor={doctor} />
+      <div className="mt-6">
+        <MessageLink thread={patientThread(user.id, doctor.id)} name={doctor.name} />
+      </div>
       <Timeline entries={await loadHistory(demo, { appointmentId: visit.id })} />
     </>
   );

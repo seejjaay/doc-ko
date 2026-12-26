@@ -25,7 +25,9 @@ Referrals move through **To book > Booked > Seen > Note returned**.
 - Doctors **set their own open times** and **write their own profile**, which they can hide. Patients pick from a
   **calendar**.
 - A doctor can refer only their own patients: ones they have seen, or whose family doctor they are.
-- Everyone has an **inbox**, and each referral shows its **history**.
+- Everyone has an **inbox** with updates and **messages**, and each referral shows its **history**.
+- Patients and doctors can message once a booking or referral connects them. Two doctors sharing a referral have a
+  private thread. Patient updates are also shown as sent by text and email (simulated).
 
 When a referral stays unbooked, Doc-Ko asks **"What's stopping you?"** and offers a next step:
 
@@ -34,7 +36,7 @@ When a referral stays unbooked, Doc-Ko asks **"What's stopping you?"** and offer
 | Too expensive | Doctors with a lower estimated fee |
 | Schedule doesn't work | Evening and weekend times, and other doctors |
 | Too far | Closer doctors, or online visits if the referring doctor allows them |
-| Nervous or unsure | A question to the doctor who referred them |
+| Nervous or unsure | A message to the doctor who referred them |
 
 These are simple rules, not AI. Doc-Ko gives no medical advice or diagnosis.
 
@@ -45,8 +47,11 @@ tap **I'm seeing someone outside**, so the referring doctor knows.
 
 ## Sign in
 
-No sign-up. The sign-in screen has one-tap buttons for every demo account. The email form works too: each address is
-`name@doc-ko.example` (for example `ana@doc-ko.example`) with the password `dockodemo2026`.
+No sign-up. The sign-in screen has one-tap buttons for every demo account.
+
+- **Patients** can also sign in with a mobile number and a one-time code: `0900 000 0001` (Ana) or `0900 000 0002`
+  (Ben). Nothing is texted; the code is shown on screen.
+- **Doctors** can use `name@doc-ko.example` (for example `tansay@doc-ko.example`) with the password `dockodemo2026`.
 
 | Role | Accounts |
 |---|---|
@@ -73,11 +78,14 @@ Short on time? Ana already has a cardiology referral waiting. **Reset demo data*
 
 - Every person, doctor and place is fictional. Do not enter real patient information.
 - The browser never talks to the database. Row-level security is on for every table, with no public access.
-- Passwords are stored as scrypt hashes. Sessions are random tokens in httpOnly cookies, stored only as hashes.
+- Passwords are stored as scrypt hashes. One-time codes are stored as hashes, last 5 minutes and allow 5 tries.
+  **In this demo the code is shown on screen, so it proves nothing about who holds the phone.** Sessions are random tokens in httpOnly cookies, stored only as hashes.
 - Every page and action checks who is signed in and only loads that person's records.
 - A doctor receiving a patient sees a page built on the server from what was sent: the reason and the patient's note.
   Health records are never sent, and the receiving doctor cannot open the referring doctor's page. A cancelled visit
   removes their access.
+- Messages are only shown to the two people in a conversation, checked on the server. The doctors' thread is private
+  to them, so a doctor could mention something the patient did not send.
 - Meeting links must be `https` addresses, and patients see which site a link opens before pressing it.
 - **Payments are simulated.** No card or e-wallet details are asked for and no money moves. A real version would use a
   licensed payment provider, so Doc-Ko never holds money.
@@ -85,7 +93,7 @@ Short on time? Ana already has a cardiology referral waiting. **Reset demo data*
 - **This is demo sign-in, not production identity.** The accounts and their password are public. A real deployment
   would need its own accounts, rate limiting, consent records and an audit trail.
 
-Out of scope for this prototype: real payments, built-in video calls, sign-up and real integrations.
+Out of scope for this prototype: real payments, built-in video calls, sign-up, real SMS or email and real integrations.
 
 ## Built with
 

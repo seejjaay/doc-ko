@@ -80,24 +80,33 @@ test("too expensive: cheaper specialist booked, doctor sees the reason", async (
   await fitsWidth(page);
 });
 
-test("nervous: question goes to the referring doctor and is answered", async ({ page }) => {
+test("nervous: the patient messages the referring doctor and gets a reply", async ({ page }) => {
   await startAs(page, "Ana Delmoro");
   await card(page, "Cardiology").click();
   await page.getByRole("link", { name: "Demo: skip ahead 3 days" }).click();
   await page.getByRole("button", { name: "Nervous or unsure" }).click();
-  await page.getByLabel(/Your question for/).fill("Test question: what happens at the visit?");
-  await page.getByRole("button", { name: "Send question" }).click();
-  await toast(page, "Question sent to your doctor");
+  await page.getByRole("main").getByRole("link", { name: "Message Dr. Elmira Tansay" }).first().click();
+  await expect(page.getByText("Not for emergencies.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Message" }).fill("Test question: what happens at the visit?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await toast(page, "Sent");
+  await fitsWidth(page);
 
   await switchTo(page, "Dr. Elmira Tansay");
-  await tab(page, "Referrals").click();
-  await card(page, "Ana Delmoro", "Cardiology").click();
-  await page.getByLabel("Your answer").fill("Test answer: a short history and a heart tracing.");
-  await page.getByRole("button", { name: "Send answer" }).click();
-  await toast(page, "Answer sent to the patient");
+  await tab(page, /Inbox/).click();
+  await page.getByRole("navigation", { name: "Inbox" }).getByRole("link", { name: "Messages" }).click();
+  await expect(card(page, "Ana Delmoro", "1 new")).toBeVisible();
+  await fitsWidth(page);
+  await card(page, "Ana Delmoro").click();
+  await expect(page.getByText("Test question: what happens at the visit?")).toBeVisible();
+  await page.getByRole("textbox", { name: "Message" }).fill("Test answer: a short history and a heart tracing.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await toast(page, "Sent");
 
   await switchTo(page, "Ana Delmoro");
-  await card(page, "Cardiology").click();
-  await expect(page.getByText("Test answer: a short history").first()).toBeVisible();
-  await fitsWidth(page);
+  await tab(page, /Inbox/).click();
+  await expect(page.getByText("Also sent by text and email (simulated)").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Inbox" }).getByRole("link", { name: "Messages" }).click();
+  await card(page, "Dr. Elmira Tansay").click();
+  await expect(page.getByText("Test answer: a short history")).toBeVisible();
 });

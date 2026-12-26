@@ -16,6 +16,12 @@ export default async function Account() {
         <div><dt>Name</dt><dd>{user.name}</dd></div>
         <div><dt>Role</dt><dd>{ROLE_LABEL[user.role]}</dd></div>
         <div><dt>Email</dt><dd>{user.email}</dd></div>
+        {user.role === "patient" && (
+          <div>
+            <dt>Mobile number</dt>
+            <dd>{user.phone}<span className="block text-small text-muted">Your clinic records this. Updates also go to it and your email (simulated).</span></dd>
+          </div>
+        )}
       </dl>
       <div className="mt-6 grid gap-3">
         <SwitchAccount currentId={user.id} className="btn" />

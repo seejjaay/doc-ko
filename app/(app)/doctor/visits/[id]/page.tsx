@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MessageLink } from "@/components/message-link";
 import { PageHead, Timeline, visitTime } from "@/components/ui";
 import { peso } from "@/lib/format";
 import { CancelVisit, MeetingLinkForm, NoteForm, SeenButton } from "@/components/visit-actions";
 import { requireUser } from "@/lib/auth";
+import { doctorThread, patientThread } from "@/lib/chat";
 import { loadDemo, loadHistory } from "@/lib/queries";
 import { sharedWith, statusOf } from "@/lib/rules";
 
@@ -63,6 +65,11 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
           </section>
         )}
         {visit.seenAt && !referrer && <p className="card">There&apos;s no referring doctor, so there&apos;s no note to send back.</p>}
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <MessageLink thread={patientThread(patient.id, user.id)} name={patient.name} />
+        {referral && referrer && <MessageLink thread={doctorThread(referral.id, user.id)} name={referrer.name} />}
       </div>
 
       {visit.seenAt && (
