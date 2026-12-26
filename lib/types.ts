@@ -4,7 +4,7 @@ export type Urgency = "routine" | "soon" | "urgent";
 export type BlockerReason = "cost" | "schedule" | "distance" | "nervous";
 export type SortKey = "recommended" | "cost" | "soonest" | "distance";
 
-export type User = { id: string; role: Role; email: string; name: string; phone: string | null };
+export type User = { id: string; role: Role; email: string | null; name: string; phone: string | null };
 
 export type Message = { id: string; thread: string; senderId: string; body: string; createdAt: string };
 

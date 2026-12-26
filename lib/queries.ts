@@ -20,10 +20,11 @@ const toDoctor = (r: any): Doctor => ({
   feePhp: r.fee_php, offersOnline: r.offers_online,
 });
 
-export async function loadPeople() {
+export async function loadPeople(demo: string) {
   const [doctors, patients] = await Promise.all([
     db().from("doctors").select("*, hospitals(name, area, distance_km)").order("fee_php"),
-    db().from("patients").select("*").order("id"),
+    // The sample patients, plus anyone who signed up in this demo copy.
+    db().from("patients").select("*").or(`demo_id.is.null,demo_id.eq.${demo}`).order("id"),
   ]);
   return {
     doctors: rows(doctors).map(toDoctor),
@@ -39,7 +40,7 @@ const toPayment = (p: any) => (p ? { amountPhp: p.amount_php as number, refunded
  */
 export const loadDemo = cache(async (demo: string, user: User) => {
   const [people, profileRows, slotRows, referralRows, visitRows, blockerRows, paymentRows] = await Promise.all([
-    loadPeople(),
+    loadPeople(demo),
     db().from("doctor_profiles").select("*").eq("demo_id", demo),
     db().from("slots").select("*").eq("demo_id", demo).order("starts_at").limit(2000),
     db().from("referrals").select("*").eq("demo_id", demo).order("created_at", { ascending: false }),
@@ -154,4 +155,27 @@ export async function loadThreads(demo: string, user: User) {
     const since = new Date(seen.get(t.id) ?? 0);
     return { ...t, messages: list, unread: list.filter((m) => m.senderId !== user.id && new Date(m.createdAt) > since).length };
   });
+}
+
+/** What a visitor may see: doctors, their profiles and open times. No patients, visits or referrals. */
+export async function loadDirectory(demo: string) {
+  const [doctorRows, profileRows, slotRows, visitRows] = await Promise.all([
+    db().from("doctors").select("*, hospitals(name, area, distance_km)").order("fee_php"),
+    db().from("doctor_profiles").select("*").eq("demo_id", demo),
+    db().from("slots").select("*").eq("demo_id", demo).order("starts_at").limit(2000),
+    db().from("appointments").select("slot_id").eq("demo_id", demo),
+  ]);
+  const profiles: Profile[] = rows(profileRows).map((r) => ({
+    doctorId: r.doctor_id, about: r.about, focus: r.focus, languages: r.languages, years: r.years,
+    feePhp: r.fee_php, isPublic: r.is_public,
+  }));
+  const doctors = rows(doctorRows).map(toDoctor).map((d) => ({ ...d, feePhp: profiles.find((p) => p.doctorId === d.id)?.feePhp ?? d.feePhp }));
+  const slots: Slot[] = rows(slotRows).map((r) => ({ id: r.id, doctorId: r.doctor_id, startsAt: r.starts_at, isOnline: r.is_online }));
+  const taken = new Set<string>(rows(visitRows).map((r) => r.slot_id));
+  return {
+    doctors,
+    open: openSlots(slots, taken, new Date(), true),
+    doctor: (id: string) => doctors.find((d) => d.id === id),
+    profile: (id: string) => profiles.find((p) => p.doctorId === id),
+  };
 }

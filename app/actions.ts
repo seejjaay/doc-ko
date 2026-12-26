@@ -4,13 +4,17 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { DEMO_ACCOUNTS, HOME } from "@/lib/accounts";
-import { checkCode, checkPassword, createCode, currentUser, endSession, startSession } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
+import {
+  accountByPhone, checkCode, checkPassword, checkSignupCode, createCode, createSignupCode, currentUser, endSession,
+  ensureDemo, startSession,
+} from "@/lib/auth";
 import { threadsFor } from "@/lib/chat";
 import { db } from "@/lib/db";
 import { findDemo, isUuid } from "@/lib/demo";
 import { dateKey, peso, when } from "@/lib/format";
 import { loadDemo, loadMessages } from "@/lib/queries";
-import { BLOCKER_LABEL, BLOCKERS, canRefer, statusOf, weeklyDates } from "@/lib/rules";
+import { BLOCKER_LABEL, BLOCKERS, canRefer, safeNext, statusOf, weeklyDates } from "@/lib/rules";
 import type { BlockerReason, Role, Urgency } from "@/lib/types";
 
 // Server actions are public endpoints. Each one checks who is signed in, reads only what that person owns,
@@ -80,10 +84,52 @@ export async function requestCode(phone: string): Promise<Result> {
 
 export async function signInWithCode(phone: string, code: string): Promise<Result> {
   const id = await checkCode(digits(phone), digits(code));
+  if (!id) return fail("That code isn't right or has expired. Ask for a new one.");
+  // Only patients have a mobile number on file.
   const account = DEMO_ACCOUNTS.find((a) => a.id === id);
-  if (!account) return fail("That code isn't right or has expired. Ask for a new one.");
-  await startSession(account.id);
-  return done({ message: `Signed in as ${account.name}`, href: HOME[account.role] });
+  await startSession(id);
+  return done({ message: account ? `Signed in as ${account.name}` : "Signed in", href: HOME.patient });
+}
+
+type Signup = { name: string; age: number; phone: string };
+
+/** Checks a sign-up and returns the clean values, or the reason it can't go ahead. */
+function readSignup(input: Signup): Signup | string {
+  const name = text(input.name, 60);
+  const phone = digits(input.phone);
+  if (!name || name.length < 2) return "Enter a name.";
+  if (!Number.isInteger(input.age) || input.age < 1 || input.age > 120) return "Enter an age from 1 to 120.";
+  // Sample numbers only, so nobody's real number ends up in a public demo.
+  if (phone.length !== 11 || !phone.startsWith("0900")) return "In this demo, use an 11-digit number starting 0900.";
+  return { name, age: input.age, phone };
+}
+
+export async function requestSignup(input: Signup): Promise<Result> {
+  const clean = readSignup(input);
+  if (typeof clean === "string") return fail(clean);
+  const demo = await ensureDemo();
+  const taken = await db().from("accounts").select("id").eq("phone", clean.phone).or(`demo_id.is.null,demo_id.eq.${demo}`).limit(1);
+  if (taken.data?.length || (await accountByPhone(clean.phone))) return fail("That number already has an account. Sign in instead.");
+  return { ok: true, message: "Code ready", code: await createSignupCode(demo, clean.phone) };
+}
+
+export async function completeSignup(input: Signup & { code: string; next: string }): Promise<Result> {
+  const clean = readSignup(input);
+  if (typeof clean === "string") return fail(clean);
+  const demo = await ensureDemo();
+  const count = await db().from("accounts").select("*", { count: "exact", head: true }).eq("demo_id", demo);
+  if ((count.count ?? 0) >= 10) return fail("This demo copy has enough sign-ups. Use a sample account instead.");
+  if (!(await checkSignupCode(demo, clean.phone, digits(input.code))))
+    return fail("That code isn't right or has expired. Ask for a new one.");
+
+  const id = `u${randomBytes(6).toString("hex")}`;
+  const patient = await db().from("patients")
+    .insert({ id, demo_id: demo, name: clean.name, age: clean.age, area: "", history: "", medications: "", allergies: "" });
+  if (patient.error) return fail(SAVE_FAILED);
+  const account = await db().from("accounts").insert({ id, demo_id: demo, role: "patient", phone: clean.phone });
+  if (account.error) return fail(account.error.code === "23505" ? "That number already has an account. Sign in instead." : SAVE_FAILED);
+  await startSession(id);
+  return done({ message: `Welcome, ${clean.name.split(" ")[0]}`, href: safeNext(input.next) });
 }
 
 /** One-tap sign-in for the public demo accounts, also used to switch between them. */
@@ -96,7 +142,7 @@ export async function signInAs(accountId: string) {
 
 export async function signOut() {
   await endSession();
-  redirect("/");
+  redirect("/signin");
 }
 
 export async function resetDemo(): Promise<Result> {

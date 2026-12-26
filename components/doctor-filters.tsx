@@ -45,7 +45,7 @@ export function DoctorFilters({ options, value, onChange, count, fixedSpecialty,
             type="search"
             maxLength={60}
             className="field !rounded-full !pl-12"
-            placeholder="Doctor, specialty, hospital"
+            placeholder="Search doctors"
             value={value.query}
             onChange={(e) => set({ query: e.target.value })}
           />

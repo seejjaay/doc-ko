@@ -29,7 +29,7 @@ try {
   check("reset restores its own copy", (await count(a, "appointments")) === 3);
   check("reset leaves other copies alone", (await count(b, "referrals")) === 5);
 
-  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "hospitals", "payments", "otp_codes", "messages", "message_reads", "accounts",
+  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "hospitals", "payments", "otp_codes", "signup_codes", "messages", "message_reads", "accounts",
     "sessions", "events", "notifications", "doctor_profiles"]) {
     const read = await visitor.from(table).select("*").limit(1);
     check(`public key cannot read ${table}`, Boolean(read.error) || read.data.length === 0);

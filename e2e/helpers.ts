@@ -7,7 +7,7 @@ const startsWith = (name: string) => new RegExp(`^${name.replace(/\./g, "\\.")}`
 
 /** One-tap sign-in from the sign-in screen. */
 export async function signIn(page: Page, name: string) {
-  await page.goto("/");
+  await page.goto("/signin");
   await page.getByRole("button", { name: startsWith(name) }).click();
   await expect(page).toHaveURL(homeOf(name));
 }

@@ -35,7 +35,7 @@ export default async function Inbox() {
               <details className="mt-1 px-2 text-small text-muted">
                 <summary className="cursor-pointer">Also sent by text and email (simulated)</summary>
                 <p className="mt-1">
-                  To {user.phone} and {user.email}: &quot;You have an update in Doc-Ko. Sign in to read it.&quot;
+                  To {user.phone}{user.email ? ` and ${user.email}` : ""}: &quot;You have an update in Doc-Ko. Sign in to read it.&quot;
                 </p>
               </details>
             )}

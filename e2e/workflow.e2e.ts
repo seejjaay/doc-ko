@@ -196,13 +196,13 @@ test("nobody can open another person's records", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in with one tap" })).toBeVisible();
   await page.goto("/patient");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/signin$/);
 });
 
 test("patients sign in with a mobile number, doctors with a password", async ({ page }) => {
   // Typing codes and passwords is tested on the local copy only.
   test.skip(!!process.env.BASE_URL, "local only");
-  await page.goto("/");
+  await page.goto("/signin");
   await page.getByLabel("Mobile number").fill("0900 000 0001");
   await page.getByRole("button", { name: "Send code" }).click();
   const code = (await page.getByText(/Demo code:/).locator("strong").textContent())!;
@@ -297,7 +297,7 @@ async function tabTo(page: Page, target: Locator) {
 }
 
 test("too expensive can be booked with the keyboard alone", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/signin");
   const enter = async (target: Locator) => {
     await tabTo(page, target);
     await page.keyboard.press("Enter");
@@ -419,4 +419,48 @@ test("a doctor sets weekly hours in one go, without touching booked visits", asy
   await toast(page, "removed");
   await tab(page, "Visits").click();
   await expect(card(page, "Ana Delmoro")).toBeVisible();
+});
+
+test("a visitor browses without an account, and booking asks them to sign up", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: /Your doctor, your choice/ })).toBeVisible();
+  await page.getByLabel("Search doctors, specialties, hospitals or concerns").fill("knee");
+  await expect(page.getByText("2 doctors")).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("link", { name: /View profile of Dr\. Rico Almonria/ }).click();
+  await expect(page.getByRole("heading", { name: "Doctor profile" })).toBeVisible();
+  await expect(page.getByText("Sees patients for")).toBeVisible();
+  await fitsWidth(page);
+  // The patient's own pages still need an account.
+  await page.goto("/patient");
+  await expect(page).toHaveURL(/\/signin$/);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Book Dr. Rico Almonria" }).click();
+  await expect(page.getByRole("heading", { name: "Sign up to book" })).toBeVisible();
+  await fitsWidth(page);
+});
+
+test("signing up with a sample number lands on the doctor being booked", async ({ page }) => {
+  // Typing codes is tested on the local copy only.
+  test.skip(!!process.env.BASE_URL, "local only");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Book Dr. Rico Almonria" }).click();
+  await page.getByLabel("Full name").fill("Test Visitor");
+  await page.getByLabel("Age").fill("30");
+  await page.getByLabel("Mobile number").fill("0917 555 0101");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await toast(page, "starting 0900");
+  await page.getByLabel("Mobile number").fill("0900 555 0101");
+  await page.getByRole("button", { name: "Send code" }).click();
+  const code = (await page.getByText(/Demo code:/).locator("strong").textContent())!;
+  await page.getByLabel("6-digit code").fill(code);
+  await page.getByRole("button", { name: "Create account and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Times with Dr. Rico Almonria" })).toBeVisible();
+  await page.getByRole("list", { name: "Open times for Dr. Rico Almonria" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: /^(Confirm booking|Pay .* and book)$/ }).click();
+  await toast(page, "Booked with Dr. Rico Almonria");
+
+  await switchTo(page, "Dr. Rico Almonria");
+  await expect(card(page, "Test Visitor")).toBeVisible();
 });

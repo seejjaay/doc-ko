@@ -194,3 +194,12 @@ export function weeklyDates(today: string, weeks: number, days: number[]) {
     .filter((d) => days.includes(d.getUTCDay()))
     .map((d) => d.toISOString().slice(0, 10));
 }
+
+/** Where to go after signing up. Only a page inside the patient's own area, never another site. */
+export function safeNext(next: unknown): string {
+  return typeof next === "string" && /^\/patient(?=$|[/?])/.test(next) && !/\/\/|\\/.test(next) ? next : "/patient";
+}
+
+/** The booking screen for one doctor, used as the place to return to after sign-up. */
+export const bookingPath = (specialty: string, doctorId: string) =>
+  `/patient/find?specialty=${encodeURIComponent(specialty)}&doctor=${doctorId}`;

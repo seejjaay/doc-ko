@@ -15,11 +15,11 @@ export default async function Account() {
       <dl className="card rows">
         <div><dt>Name</dt><dd>{user.name}</dd></div>
         <div><dt>Role</dt><dd>{ROLE_LABEL[user.role]}</dd></div>
-        <div><dt>Email</dt><dd>{user.email}</dd></div>
+        {user.email && <div><dt>Email</dt><dd>{user.email}</dd></div>}
         {user.role === "patient" && (
           <div>
             <dt>Mobile number</dt>
-            <dd>{user.phone}<span className="block text-small text-muted">Your clinic records this. Updates also go to it and your email (simulated).</span></dd>
+            <dd>{user.phone}<span className="block text-small text-muted">Updates also go to this number{user.email ? " and your email" : ""} (simulated).</span></dd>
           </div>
         )}
       </dl>

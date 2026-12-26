@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canRefer, checkInDue, weeklyDates, filterDoctors, isOffHours, NO_FILTER, openSlots, optionsFor, scheduleSummary, sharedWith, statusOf, suggest,
+  canRefer, checkInDue, safeNext, weeklyDates, filterDoctors, isOffHours, NO_FILTER, openSlots, optionsFor, scheduleSummary, sharedWith, statusOf, suggest,
 } from "./rules";
 import type { Appointment, Doctor, Patient, Slot } from "./types";
 
@@ -138,5 +138,13 @@ describe("weekly hours", () => {
     expect(weeklyDates("2026-12-26", 1, [6])).toEqual(["2027-01-02"]);
     expect(weeklyDates("2026-12-26", 4, [1, 3])).toHaveLength(8);
     expect(weeklyDates("2026-12-26", 1, [])).toEqual([]);
+  });
+});
+
+describe("where sign-up sends you", () => {
+  it("stays inside the patient area", () => {
+    expect(safeNext("/patient/find?doctor=a")).toBe("/patient/find?doctor=a");
+    for (const bad of ["https://evil.example", "//evil.example", "/doctor", "/patientx", "/patient//evil", "/patient\\..", undefined])
+      expect(safeNext(bad)).toBe("/patient");
   });
 });

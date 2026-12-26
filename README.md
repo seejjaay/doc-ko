@@ -48,7 +48,9 @@ tap **I'll see my own doctor**, so the referring doctor knows.
 
 ## Sign in
 
-No sign-up. The sign-in screen has one-tap buttons for every demo account.
+**Anyone can browse doctors and profiles** without an account. Booking asks for a quick sign-up (name, age and a
+sample mobile number starting `0900`, confirmed with a code shown on screen), or use **Sign in**, which has one-tap
+buttons for every demo account.
 
 - **Patients** can also sign in with a mobile number and a one-time code: `0900 000 0001` (Ana) or `0900 000 0002`
   (Ben). Nothing is texted; the code is shown on screen.
