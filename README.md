@@ -41,8 +41,8 @@ When a referral stays unbooked, Doc-Ko asks **"What's stopping you?"** and offer
 
 These are simple rules, not AI. Doc-Ko gives no medical advice or diagnosis.
 
-Patients can also book without a referral. To see a doctor outside the network, they print a **referral letter** and
-tap **I'm seeing someone outside**, so the referring doctor knows.
+Patients can also book without a referral. To see their own doctor elsewhere, they print a **referral letter** and
+tap **I'll see my own doctor**, so the referring doctor knows.
 
 **Sustainability:** clinics subscribe for hosting, setup and support. Patients use it for free.
 

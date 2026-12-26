@@ -76,7 +76,7 @@ export type Referral = {
   createdAt: string;
   appointment: Appointment | null;
   blocker: Blocker | null;
-  /** Set while the patient is seeing a doctor outside the network. */
+  /** Set while the patient has chosen their own doctor elsewhere. */
   outsideAt: string | null;
 };
 

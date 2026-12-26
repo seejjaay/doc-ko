@@ -48,8 +48,8 @@ export default async function PatientReferral({ params, searchParams }: PageProp
         <>
           {referral.outsideAt ? (
             <div className="card mt-8">
-              <h2>You&apos;re seeing someone outside</h2>
-              <p className="mt-2">Take your referral letter with you. {referrer.name} has been told.</p>
+              <h2>You&apos;ve chosen your own doctor</h2>
+              <p className="mt-2">Bring your referral letter to your visit. We&apos;ve let {referrer.name} know.</p>
             </div>
           ) : (
             <Link href={`/patient/${referral.id}/book`} className="btn btn-primary mt-8 w-full">Choose a doctor and time</Link>
@@ -66,12 +66,12 @@ export default async function PatientReferral({ params, searchParams }: PageProp
             </div>
           )}
           <div className="card mt-8">
-            <h3>Seeing a doctor outside the network?</h3>
+            <h3>Prefer a doctor somewhere else?</h3>
             <p className="mt-2 text-small text-muted">
-              Take a referral letter to any doctor. You arrange that visit yourself, and no note comes back through Doc-Ko.
+              Take your referral letter to any doctor you trust. You book that visit with them directly, so their notes won&apos;t come back through Doc-Ko.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href={`/patient/${referral.id}/letter`} className="btn btn-small">Referral letter</Link>
+              <Link href={`/patient/${referral.id}/letter`} className="btn btn-small">View referral letter</Link>
               <OutsideToggle referralId={referral.id} outside={Boolean(referral.outsideAt)} />
             </div>
           </div>

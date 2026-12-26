@@ -131,7 +131,7 @@ export function OutsideToggle({ referralId, outside }: { referralId: string; out
   const { run, pending } = useAction();
   return (
     <button type="button" className="btn btn-small" disabled={pending} onClick={() => run(() => markOutside(referralId, !outside))}>
-      {outside ? "Choose a doctor here instead" : "I'm seeing someone outside"}
+      {outside ? "Book through Doc-Ko instead" : "I'll see my own doctor"}
     </button>
   );
 }

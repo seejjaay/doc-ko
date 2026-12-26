@@ -52,7 +52,7 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
         </section>
       )}
       {!visit && referral.outsideAt && (
-        <p className="card mt-6">{patient.name} is seeing a doctor outside the network. No note will come back through Doc-Ko.</p>
+        <p className="card mt-6">{patient.name} chose to see their own doctor, so no note will come back through Doc-Ko.</p>
       )}
 
       <dl className="card rows mt-6">

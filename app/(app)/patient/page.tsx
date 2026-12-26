@@ -67,7 +67,7 @@ export default async function PatientHome() {
                   </span>
                   <span className="mt-1 block text-muted">From {world.doctor(r.referrerId)?.name}, {day(r.createdAt)}</span>
                   {r.blocker && <span className="mt-1 block">In the way: {BLOCKER_LABEL[r.blocker.reason]}</span>}
-                  {r.outsideAt && <span className="chip mt-2">Outside doctor</span>}
+                  {r.outsideAt && <span className="chip mt-2">Own doctor</span>}
                 </Link>
               </li>
             ))}

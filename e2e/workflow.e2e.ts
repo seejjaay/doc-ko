@@ -146,7 +146,7 @@ test("search and filter doctors", async ({ page }) => {
   await expect(page.getByText("7 doctors")).toBeVisible();
 });
 
-test("seeing a doctor outside the network: letter, and the referrer is told", async ({ page }) => {
+test("choosing your own doctor: letter, and the referrer is told", async ({ page }) => {
   await startAs(page, "Ana Delmoro");
   await card(page, "Cardiology").click();
   await page.getByRole("link", { name: "Referral letter" }).click();
@@ -155,18 +155,18 @@ test("seeing a doctor outside the network: letter, and the referrer is told", as
   await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
   await fitsWidth(page);
   await page.getByRole("link", { name: "Back to the referral" }).click();
-  await page.getByRole("button", { name: "I'm seeing someone outside" }).click();
-  await toast(page, "Your referring doctor has been told");
-  await expect(page.getByRole("heading", { name: "You're seeing someone outside" })).toBeVisible();
+  await page.getByRole("button", { name: "I'll see my own doctor" }).click();
+  await toast(page, "We've let your doctor know");
+  await expect(page.getByRole("heading", { name: "You've chosen your own doctor" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Demo: skip ahead 3 days" })).toHaveCount(0);
 
   await switchTo(page, "Dr. Elmira Tansay");
   await tab(page, "Referrals").click();
-  await expect(card(page, "Ana Delmoro", "Outside doctor")).toBeVisible();
+  await expect(card(page, "Ana Delmoro", "Own doctor")).toBeVisible();
 
   await switchTo(page, "Ana Delmoro");
   await card(page, "Cardiology").click();
-  await page.getByRole("button", { name: "Choose a doctor here instead" }).click();
+  await page.getByRole("button", { name: "Book through Doc-Ko instead" }).click();
   await expect(page.getByRole("link", { name: "Choose a doctor and time" })).toBeVisible();
 });
 

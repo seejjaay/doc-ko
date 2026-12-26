@@ -243,7 +243,7 @@ export async function rescheduleVisit(appointmentId: string, slotId: string): Pr
   return done({ message: "Visit moved", href: referral ? `/patient/${referral.id}` : `/patient/visits/${visit.id}` });
 }
 
-/** The patient is arranging this referral with a doctor outside the network, or has changed their mind. */
+/** The patient is arranging this referral with their own doctor elsewhere, or has changed their mind. */
 export async function markOutside(referralId: string, outside: boolean): Promise<Result> {
   const who = await actor("patient");
   if (!who) return fail(SIGNED_OUT);
@@ -255,10 +255,10 @@ export async function markOutside(referralId: string, outside: boolean): Promise
   if (error) return fail(SAVE_FAILED);
   if (Boolean(referral.outsideAt) !== outside) {
     await record(who.demo, { referralId: referral.id },
-      outside ? `${who.user.name} is seeing a doctor outside the network.` : `${who.user.name} is choosing in the network again.`,
+      outside ? `${who.user.name} chose to see their own doctor.` : `${who.user.name} is booking through Doc-Ko again.`,
       [referral.referrerId]);
   }
-  return done({ message: outside ? "Your referring doctor has been told" : "Back to choosing a doctor" });
+  return done({ message: outside ? "We've let your doctor know" : "You can book through Doc-Ko again" });
 }
 
 export async function setBlocker(referralId: string, reason: string): Promise<Result> {
