@@ -4,6 +4,9 @@ export const toast = (page: Page, text: string) => expect(page.getByRole("status
 
 export async function switchTo(page: Page, role: "Patient" | "Referring doctor" | "Specialist") {
   await page.getByRole("navigation", { name: "Switch demo role" }).getByRole("button", { name: role }).click();
+  // Wait for that role's screen, so the next tap can't land on the one being left.
+  const path = { Patient: "patient", "Referring doctor": "doctor", Specialist: "specialist" }[role];
+  await expect(page).toHaveURL(new RegExp(`/${path}$`));
 }
 
 export async function startAs(page: Page, role: RegExp, path: string) {

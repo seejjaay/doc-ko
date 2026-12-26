@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { enter, resetDemo } from "@/app/actions";
 import { useAction } from "./actions-ui";
 
@@ -60,9 +60,15 @@ export function Header() {
 /** Keeps an open screen in step with what the other roles just did. */
 function AutoRefresh() {
   const router = useRouter();
+  const [refreshing, start] = useTransition();
+  const busy = useRef(false);
   useEffect(() => {
+    busy.current = refreshing;
+  }, [refreshing]);
+  useEffect(() => {
+    // Skips a turn while the last refresh is still loading, so slow connections don't pile them up.
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (!busy.current && document.visibilityState === "visible") start(() => router.refresh());
     }, 5000);
     return () => clearInterval(timer);
   }, [router]);

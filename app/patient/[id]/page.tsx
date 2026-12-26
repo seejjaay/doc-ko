@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckIn } from "@/components/checkin";
+import { OutsideLink } from "@/components/outside-link";
 import { Back, Stamp, StatusTrack, visitTime } from "@/components/parts";
 import { requireDemo } from "@/lib/demo";
 import { day, peso } from "@/lib/format";
 import { loadDemo } from "@/lib/queries";
-import { checkInDue, SHARE_FIELDS, statusOf, URGENCY_LABEL } from "@/lib/rules";
+import { checkInDue, linkState, SHARE_FIELDS, statusOf, URGENCY_LABEL } from "@/lib/rules";
 
 export const metadata = { title: "Your referral" };
 
@@ -21,6 +22,8 @@ export default async function PatientReferral({ params, searchParams }: PageProp
   const visit = referral.appointment;
   const doctor = world.doctor(visit?.doctorId ?? null);
   const outsideReply = referral.links.find((l) => l.repliedAt);
+  const activeLink = referral.links.find((l) => linkState(l, world.now) === "active");
+  const patient = world.patient(referral.patientId)!;
   const showCheckIn =
     status === "to_book" && (query.checkin === "1" || !!referral.blocker || checkInDue(referral.createdAt, world.now));
 
@@ -86,6 +89,20 @@ export default async function PatientReferral({ params, searchParams }: PageProp
               </Link>
             </div>
           )}
+          <OutsideLink
+            referralId={referral.id}
+            health={{
+              reason: referral.reason,
+              history: patient.history,
+              medications: patient.medications,
+              allergies: patient.allergies,
+            }}
+            active={
+              activeLink
+                ? { id: activeLink.id, expiresAt: activeLink.expiresAt, approvedFields: activeLink.approvedFields }
+                : null
+            }
+          />
         </>
       )}
     </>

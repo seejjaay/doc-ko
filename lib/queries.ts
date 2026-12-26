@@ -1,7 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { db } from "./db";
 import { openSlots } from "./rules";
-import type { Appointment, Doctor, Patient, Referral, ShareLink, Slot } from "./types";
+import type { Appointment, Doctor, Patient, Referral, ShareLink, Slot, Urgency } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows come back untyped from the database */
 function rows(result: { data: any; error: { message: string } | null }): any[] {
@@ -83,3 +84,28 @@ export async function loadDemo(demo: string) {
 }
 
 export type Demo = Awaited<ReturnType<typeof loadDemo>>;
+
+/** Secure-link tokens are stored only as this hash. */
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** What an outside doctor's link points to, looked up by the token alone. */
+export async function loadShared(token: string) {
+  const found = await db().from("share_links").select("*").eq("token_hash", hashToken(token)).maybeSingle();
+  if (found.error) throw new Error(found.error.message);
+  if (!found.data) return null;
+  const link = toLink(found.data);
+  const [people, referralRows] = await Promise.all([
+    loadPeople(),
+    db().from("referrals").select("*").eq("id", link.referralId),
+  ]);
+  const referral = rows(referralRows)[0];
+  const patient = people.patients.find((p) => p.id === referral?.patient_id);
+  const referrer = people.doctors.find((d) => d.id === referral?.referrer_id);
+  if (!referral || !patient || !referrer) return null;
+  return {
+    link,
+    patient,
+    referrer,
+    referral: { specialty: referral.specialty as string, reason: referral.reason as string, urgency: referral.urgency as Urgency },
+  };
+}

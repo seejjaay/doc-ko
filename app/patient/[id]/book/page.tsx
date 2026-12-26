@@ -18,8 +18,8 @@ export default async function Book({ params, searchParams }: PageProps<"/patient
   if (statusOf(referral) !== "to_book") {
     return (
       <>
-        <h1>This referral is booked</h1>
-        <Link href={`/patient/${referral.id}`} className="btn btn-primary mt-5">See your visit</Link>
+        <h1>{referral.appointment ? "This referral is booked" : "This referral already has a reply"}</h1>
+        <Link href={`/patient/${referral.id}`} className="btn btn-primary mt-5">See the referral</Link>
       </>
     );
   }

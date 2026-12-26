@@ -17,7 +17,7 @@ test("core flow: refer, book, share, note returned", async ({ page }) => {
 
   await switchTo(page, "Patient");
   await page.getByRole("link", { name: /Cardiology/ }).first().click();
-  await expect(page.getByText("Test referral: skipped beats")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "Test referral: skipped beats" })).toBeVisible();
   await fitsWidth(page);
   await page.getByRole("link", { name: "Compare specialists and book" }).click();
   await fitsWidth(page);

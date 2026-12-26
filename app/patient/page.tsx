@@ -60,6 +60,10 @@ export default async function PatientHome({ searchParams }: PageProps<"/patient"
       </ul>
       {!referrals.length && <p className="mt-6">No referrals yet. When a doctor sends one, it appears here.</p>}
 
+      <Link href={`/patient/find?as=${patient.id}`} className="btn mt-6">
+        Book a doctor without a referral
+      </Link>
+
       {direct.length > 0 && (
         <>
           <h2 className="mt-9">Booked without a referral</h2>

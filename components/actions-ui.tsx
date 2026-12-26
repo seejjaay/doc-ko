@@ -13,7 +13,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 5000);
+    // Clears only this message: a newer one may already be queued behind a screen update.
+    const timer = setTimeout(() => setToast((current) => (current?.id === toast.id ? null : current)), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -30,6 +31,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     </ToastContext.Provider>
   );
 }
+
+export const useToast = () => useContext(ToastContext);
 
 /** Runs a server action, confirms it on screen and follows the link it returns. */
 export function useAction() {

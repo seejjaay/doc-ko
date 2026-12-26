@@ -1,11 +1,11 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentDemo, isUuid, rememberDemo } from "@/lib/demo";
-import { loadDemo, toLink } from "@/lib/queries";
+import { hashToken, loadDemo, toLink } from "@/lib/queries";
 import { BLOCKERS, cleanFields, linkState, statusOf } from "@/lib/rules";
 import type { Urgency } from "@/lib/types";
 
@@ -27,8 +27,6 @@ function done(result: Omit<Result, "ok">): Result {
   revalidatePath("/", "layout");
   return { ok: true, ...result };
 }
-
-const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export async function enter(role: "patient" | "doctor" | "specialist") {
   if (!["patient", "doctor", "specialist"].includes(role)) redirect("/");
@@ -203,7 +201,7 @@ export async function createShareLink(referralId: string, fields: string[]): Pro
 
   const token = randomBytes(32).toString("base64url");
   const { error } = await db().from("share_links").insert({
-    demo_id: found.demo, referral_id: referralId, token_hash: hash(token), approved_fields: cleanFields(fields),
+    demo_id: found.demo, referral_id: referralId, token_hash: hashToken(token), approved_fields: cleanFields(fields),
     expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
   });
   if (error) return fail(SAVE_FAILED);
@@ -224,7 +222,7 @@ export async function replyToLink(token: string, name: string, reply: string): P
   const note = text(reply, 1000);
   if (!who || !note) return fail("Add your name and a reply.");
   if (typeof token !== "string" || token.length > 100) return fail("This link is not valid.");
-  const { data: row } = await db().from("share_links").select("*").eq("token_hash", hash(token)).maybeSingle();
+  const { data: row } = await db().from("share_links").select("*").eq("token_hash", hashToken(token)).maybeSingle();
   if (!row || linkState(toLink(row), new Date()) !== "active") return fail("This link no longer accepts replies.");
   const { data, error } = await db().from("share_links")
     .update({ reply_name: who, reply: note, replied_at: new Date().toISOString() })

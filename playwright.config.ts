@@ -12,7 +12,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:5299",
     channel: "msedge",
-    viewport: { width: 375, height: 812 },
+    viewport: { width: Number(process.env.WIDTH ?? 375), height: 812 },
     hasTouch: true,
   },
   webServer: process.env.BASE_URL

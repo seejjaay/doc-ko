@@ -1,4 +1,5 @@
 // Database guarantees, checked on throwaway demo copies: node --env-file=.env.local scripts/db-check.mjs
+import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secret, SUPABASE_PUBLISHABLE_KEY: publicKey } = process.env;
@@ -32,6 +33,20 @@ try {
   }
   check("public key cannot insert", Boolean((await visitor.from("demos").insert({})).error));
   check("public key cannot run seed_demo", Boolean((await visitor.rpc("seed_demo")).error));
+
+  // With BASE_URL set, also opens an expired secure link on that site.
+  if (process.env.BASE_URL) {
+    const { data: referral } = await server.from("referrals").select("id").eq("demo_id", b).eq("patient_id", "ana")
+      .limit(1).single();
+    const token = randomBytes(32).toString("base64url");
+    await server.from("share_links").insert({
+      demo_id: b, referral_id: referral.id, approved_fields: ["allergies"],
+      token_hash: createHash("sha256").update(token).digest("hex"),
+      expires_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const page = await (await fetch(`${process.env.BASE_URL}/s/${token}`)).text();
+    check("expired link says so and shows nothing", page.includes("This link has expired") && !page.includes("Penicillin"));
+  }
 } finally {
   await server.from("demos").delete().in("id", [a, b]);
 }
