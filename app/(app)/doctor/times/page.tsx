@@ -8,7 +8,7 @@ import type { Slot } from "@/lib/types";
 export const metadata = { title: "Open times" };
 
 export default async function OpenTimes() {
-  const { user, demo } = await requireUser("specialist");
+  const { user, demo } = await requireUser("doctor");
   const world = await loadDemo(demo, user);
   const mine = world.slots.filter((s) => s.doctorId === user.id && new Date(s.startsAt) > world.now);
   const days = new Map<string, Slot[]>();

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { km, peso, when } from "@/lib/format";
+import { Glyph } from "./art";
+import { clockTime, dateShort, km, peso, when } from "@/lib/format";
 import { STATUSES, STATUS_LABEL } from "@/lib/rules";
 import type { Doctor, HistoryEntry, Status } from "@/lib/types";
 
@@ -48,11 +49,17 @@ export function PageHead({ title, sub, back, status }: {
   );
 }
 
-export function DoctorFacts({ doctor, schedule, recommendedBy }: { doctor: Doctor; schedule: string; recommendedBy?: string }) {
+export function DoctorFacts({ doctor, schedule, recommendedBy, profileHref }: {
+  doctor: Doctor;
+  schedule: string;
+  recommendedBy?: string;
+  profileHref: string;
+}) {
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
-        <h3>{doctor.name}</h3>
+      <div className="flex items-start gap-3">
+        <Avatar name={doctor.name} />
+        <h3 className="flex-1">{doctor.name}</h3>
         <p className="whitespace-nowrap text-right font-extrabold">
           {peso(doctor.feePhp)}
           <span className="block text-small font-normal text-muted">estimated</span>
@@ -61,6 +68,9 @@ export function DoctorFacts({ doctor, schedule, recommendedBy }: { doctor: Docto
       {recommendedBy && <p className="chip mt-1">Recommended by {recommendedBy}</p>}
       <p className="mt-2 text-small text-muted">{km(doctor.distanceKm)} away in {doctor.area}</p>
       <p className="text-small text-muted">{schedule}</p>
+      <Link href={profileHref} className="mt-2 inline-block text-small font-bold text-primary underline">
+        View profile<span className="sr-only"> of {doctor.name}</span>
+      </Link>
     </div>
   );
 }
@@ -87,4 +97,40 @@ export function Timeline({ entries }: { entries: HistoryEntry[] }) {
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="card text-center text-muted">{children}</p>;
+}
+
+export function Avatar({ name, large }: { name: string; large?: boolean }) {
+  const letters = name.replace("Dr. ", "").split(" ").map((w) => w[0]).slice(0, 2).join("");
+  return (
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-sky-tint font-extrabold text-primary ${large ? "size-16 text-lead" : "size-12 text-body"}`}>
+      {letters}
+    </span>
+  );
+}
+
+export function AppointmentCard({ href, name, sub, startsAt, isOnline, status, attention }: {
+  href: string;
+  name: string;
+  sub: string;
+  startsAt: string;
+  isOnline: boolean;
+  status: Status;
+  attention?: boolean;
+}) {
+  return (
+    <Link href={href} className={`card card-link flex gap-4 ${attention ? "card-attention" : ""}`}>
+      <Avatar name={name} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start justify-between gap-2">
+          <span className="font-extrabold">{name}</span>
+          <Chip status={status} />
+        </span>
+        <span className="block text-small text-muted">{sub}</span>
+        <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-small">
+          <span className="flex items-center gap-1.5"><Glyph name="calendar" className="size-4 text-primary" />{dateShort(startsAt)}</span>
+          <span className="flex items-center gap-1.5"><Glyph name="clock" className="size-4 text-primary" />{clockTime(startsAt)}{isOnline && ", online"}</span>
+        </span>
+      </span>
+    </Link>
+  );
 }

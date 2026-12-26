@@ -8,19 +8,23 @@ import type { Role } from "@/lib/types";
 import { useAction } from "./actions-ui";
 
 /** Two taps to become someone else, so one person can walk the whole referral story. */
-export function SwitchAccount({ currentId, className = "btn btn-small" }: { currentId: string; className?: string }) {
+export function SwitchAccount({ currentId, className = "btn btn-small", children }: {
+  currentId: string;
+  className?: string;
+  children?: React.ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <button type="button" className={className} onClick={() => dialog.current?.showModal()}>
-        Switch account
+      <button type="button" className={className} aria-label="Switch account" onClick={() => dialog.current?.showModal()}>
+        {children ?? "Switch account"}
       </button>
       <dialog ref={dialog} className="dialog" aria-label="Switch account">
         <div className="flex items-center justify-between gap-3">
           <h2>Switch account</h2>
           <button type="button" className="btn btn-small" onClick={() => dialog.current?.close()}>Close</button>
         </div>
-        {(["patient", "doctor", "specialist"] as Role[]).map((role) => (
+        {(["patient", "doctor"] as Role[]).map((role) => (
           <section key={role} className="mt-4">
             <h3 className="text-small text-muted">{ROLE_LABEL[role]}</h3>
             <ul className="mt-2 grid gap-2">

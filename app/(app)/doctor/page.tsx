@@ -1,50 +1,45 @@
-import Link from "next/link";
-import { Chip, Empty, PageHead } from "@/components/ui";
+import { AppointmentCard, Empty, PageHead } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { day } from "@/lib/format";
 import { loadDemo } from "@/lib/queries";
-import { BLOCKER_LABEL, isOutside, statusOf } from "@/lib/rules";
-import type { Referral } from "@/lib/types";
+import { statusOf } from "@/lib/rules";
+import type { Appointment } from "@/lib/types";
 
-export const metadata = { title: "Referrals" };
+export const metadata = { title: "Your visits" };
 
-export default async function DoctorHome() {
+export default async function DoctorVisits() {
   const { user, demo } = await requireUser("doctor");
   const world = await loadDemo(demo, user);
-  const stuck = (r: Referral) => statusOf(r) === "to_book" && !!r.blocker;
-  const attention = world.referrals.filter(stuck);
-  const rest = world.referrals.filter((r) => !stuck(r));
+  const visits = [...world.appointments].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const groups = [
+    { title: "To confirm", list: visits.filter((a) => !a.confirmedAt && !a.seenAt), attention: true },
+    { title: "Upcoming", list: visits.filter((a) => a.confirmedAt && !a.seenAt), attention: false },
+    { title: "Seen", list: visits.filter((a) => a.seenAt).reverse(), attention: false },
+  ];
 
-  const card = (r: Referral) => (
-    <li key={r.id}>
-      <Link href={`/doctor/${r.id}`} className={`card card-link ${stuck(r) ? "card-attention" : ""}`}>
-        <span className="flex items-start justify-between gap-3">
-          <span className="text-lead font-extrabold">{world.patient(r.patientId)?.name}</span>
-          <Chip status={statusOf(r)} />
-        </span>
-        <span className="mt-1 block text-muted">{r.specialty}, sent {day(r.createdAt)}</span>
-        {stuck(r) && <span className="mt-1 block font-bold">Stuck: {BLOCKER_LABEL[r.blocker!.reason]}</span>}
-        {stuck(r) && r.blocker?.question && !r.blocker.answer && <span className="block">A question is waiting for you</span>}
-        {isOutside(r, world.now) && <span className="chip mt-2">Outside doctor</span>}
-      </Link>
+  const card = (a: Appointment, attention: boolean) => (
+    <li key={a.id}>
+      <AppointmentCard
+        href={`/doctor/visits/${a.id}`}
+        name={world.patient(a.patientId)!.name}
+        sub={a.referralId ? "Referred to you" : "Booked without a referral"}
+        startsAt={a.startsAt}
+        isOnline={a.isOnline}
+        status={statusOf({ appointment: a, links: [] })}
+        attention={attention}
+      />
     </li>
   );
 
   return (
     <>
-      <PageHead title="Referrals" sub="The referrals you've sent and where each one stands." />
-      <Link href="/doctor/new" className="btn btn-primary mb-10 w-full sm:w-auto">New referral</Link>
-      {attention.length > 0 && (
-        <section className="mb-10">
-          <h2>Needs attention</h2>
-          <ul className="mt-4 grid gap-4">{attention.map(card)}</ul>
+      <PageHead title="Your visits" />
+      {groups.filter((g) => g.list.length).map((g) => (
+        <section key={g.title} className="mb-10">
+          <h2>{g.title}</h2>
+          <ul className="mt-4 grid gap-4">{g.list.map((a) => card(a, g.attention))}</ul>
         </section>
-      )}
-      <section>
-        <h2>{attention.length ? "Everything else" : "All referrals"}</h2>
-        <ul className="mt-4 grid gap-4">{rest.map(card)}</ul>
-        {!world.referrals.length && <div className="mt-4"><Empty>No referrals yet. Send the first one.</Empty></div>}
-      </section>
+      ))}
+      {!visits.length && <Empty>No bookings yet. They appear here when a patient books you.</Empty>}
     </>
   );
 }

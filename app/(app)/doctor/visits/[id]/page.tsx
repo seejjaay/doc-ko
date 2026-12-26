@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead, Timeline, visitTime } from "@/components/ui";
 import { CancelVisit, ConfirmOrDecline, NoteForm, SeenButton } from "@/components/visit-actions";
@@ -7,13 +8,13 @@ import { pickApproved, SHARE_FIELDS, statusOf, URGENCY_LABEL } from "@/lib/rules
 
 export const metadata = { title: "Visit" };
 
-export default async function SpecialistVisit({ params }: PageProps<"/specialist/[id]">) {
-  const { user, demo } = await requireUser("specialist");
+export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/[id]">) {
+  const { user, demo } = await requireUser("doctor");
   const { id } = await params;
   const world = await loadDemo(demo, user);
-  const visit = world.appointments.find((a) => a.id === id) ?? redirect("/specialist");
+  const visit = world.appointments.find((a) => a.id === id) ?? redirect("/doctor");
 
-  const referral = world.referrals.find((r) => r.id === visit.referralId);
+  const referral = world.received.find((r) => r.id === visit.referralId);
   const patient = world.patient(visit.patientId)!;
   const referrer = referral && world.doctor(referral.referrerId);
   const status = statusOf({ appointment: visit, links: [] });
@@ -26,14 +27,14 @@ export default async function SpecialistVisit({ params }: PageProps<"/specialist
     allergies: patient.allergies,
   });
   const withheld = SHARE_FIELDS.filter((f) => !visit.approvedFields.includes(f.id));
-  // History lines carry no health details, so the specialist can see the story of this visit.
+  // History lines carry no health details, so the doctor can see the story of this visit.
   const history = (await loadHistory(demo, { appointmentId: visit.id }));
 
   return (
     <>
       <PageHead
         title={patient.name}
-        back={{ href: "/specialist", label: "visits" }}
+        back={{ href: "/doctor", label: "visits" }}
         status={status}
         sub={<>{visitTime(visit.startsAt, visit.isOnline)}. {referrer ? `Referred by ${referrer.name}.` : "Booked without a referral."}</>}
       />
@@ -71,6 +72,12 @@ export default async function SpecialistVisit({ params }: PageProps<"/specialist
         )}
         {visit.seenAt && !referrer && <p className="card">There&apos;s no referring doctor, so there&apos;s no note to send back.</p>}
       </div>
+
+      {visit.seenAt && (
+        <Link href={`/doctor/referrals/new?patient=${patient.id}`} className="btn mt-4 w-full">
+          Refer to another doctor
+        </Link>
+      )}
 
       <Timeline entries={history} />
     </>

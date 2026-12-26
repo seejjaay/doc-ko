@@ -2,8 +2,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 
 export const toast = (page: Page, text: string) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
 
-const HOME: Record<string, string> = { "Ana Delmoro": "patient", "Ben Caravilla": "patient", "Dr. Elmira Tansay": "doctor" };
-const homeOf = (name: string) => new RegExp(`/${HOME[name] ?? "specialist"}$`);
+const homeOf = (name: string) => new RegExp(`/${name.startsWith("Dr.") ? "doctor" : "patient"}$`);
 const startsWith = (name: string) => new RegExp(`^${name.replace(/\./g, "\\.")}`);
 
 /** One-tap sign-in from the sign-in screen. */

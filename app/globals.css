@@ -13,8 +13,8 @@
   --color-butter-tint: #fef7da;
   --color-sage: #959d6e;
   --color-sage-tint: #edefe2;
-  --color-line: #e2e9f2;
-  --color-canvas: #f7fafd;
+  --color-line: #e4ebf5;
+  --color-canvas: #f2f7fd;
   --color-danger: #a3342a;
 
   --font-sans: var(--font-nunito), system-ui, sans-serif;
@@ -53,12 +53,44 @@
     display: block;
     background: #fff;
     border: 1px solid var(--color-line);
-    border-radius: 1.15rem;
+    border-radius: 1.4rem;
     padding: 1.4rem;
+    box-shadow: 0 10px 28px rgb(47 100 144 / 0.07);
   }
   .card-link { color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s; }
-  .card-link:hover { border-color: var(--color-sky); box-shadow: 0 6px 20px rgb(22 40 66 / 0.07); }
+  .card-link:hover { border-color: var(--color-sky); box-shadow: 0 12px 30px rgb(47 100 144 / 0.14); }
   .card-attention { background: var(--color-butter-tint); border-color: var(--color-butter); }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.6rem;
+    padding: 1.6rem;
+    color: #fff;
+    background: linear-gradient(115deg, #3b76a9, #2a5b86);
+    box-shadow: 0 16px 34px rgb(47 100 144 / 0.28);
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0.9rem 0.1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1.2rem;
+    background: #fff;
+    box-shadow: 0 8px 20px rgb(47 100 144 / 0.07);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    font-size: 0.8rem;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .tile:hover { border-color: var(--color-sky); }
 
   .btn {
     display: inline-flex;

@@ -8,11 +8,11 @@ import { BLOCKER_LABEL, isOutside, statusOf, URGENCY_LABEL } from "@/lib/rules";
 
 export const metadata = { title: "Referral status" };
 
-export default async function DoctorReferral({ params }: PageProps<"/doctor/[id]">) {
+export default async function DoctorReferral({ params }: PageProps<"/doctor/referrals/[id]">) {
   const { user, demo } = await requireUser("doctor");
   const { id } = await params;
   const world = await loadDemo(demo, user);
-  const referral = world.referrals.find((r) => r.id === id) ?? redirect("/doctor");
+  const referral = world.referrals.find((r) => r.id === id) ?? redirect("/doctor/referrals");
 
   const status = statusOf(referral);
   const patient = world.patient(referral.patientId)!;
@@ -25,7 +25,7 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/[id]
 
   return (
     <>
-      <PageHead title={patient.name} back={{ href: "/doctor", label: "referrals" }} status={status} />
+      <PageHead title={patient.name} back={{ href: "/doctor/referrals", label: "referrals" }} status={status} />
       <Progress status={status} />
 
       {visit?.note && doctor && (

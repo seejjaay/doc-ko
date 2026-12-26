@@ -69,9 +69,11 @@ export const currentUser = cache(async (): Promise<User | null> => {
     .eq("token_hash", hashSession(token)).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data || new Date(data.expires_at) <= new Date()) return null;
-  const account = data.accounts as unknown as { id: string; email: string; role: Role } | null;
+  const account = data.accounts as unknown as { id: string; email: string; role: string } | null;
   if (!account) return null;
-  return { ...account, name: DEMO_ACCOUNTS.find((a) => a.id === account.id)?.name ?? account.email };
+  // The database still tells referrers and specialists apart; in the app every one of them is a doctor.
+  const role: Role = account.role === "patient" ? "patient" : "doctor";
+  return { ...account, role, name: DEMO_ACCOUNTS.find((a) => a.id === account.id)?.name ?? account.email };
 });
 
 /** For pages: sends signed-out visitors to the sign-in screen and wrong roles to their own home. */

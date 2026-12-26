@@ -1,4 +1,4 @@
-export type Role = "patient" | "doctor" | "specialist";
+export type Role = "patient" | "doctor";
 export type Status = "to_book" | "booked" | "confirmed" | "seen" | "note_returned";
 export type Urgency = "routine" | "soon" | "urgent";
 export type BlockerReason = "cost" | "schedule" | "distance" | "nervous";
@@ -11,7 +11,6 @@ export type Doctor = {
   id: string;
   name: string;
   specialty: string;
-  role: "referrer" | "specialist";
   area: string;
   distanceKm: number;
   feePhp: number;
@@ -26,6 +25,17 @@ export type Patient = {
   history: string;
   medications: string;
   allergies: string;
+  familyDoctorId: string | null;
+};
+
+export type Profile = {
+  doctorId: string;
+  about: string;
+  focus: string;
+  languages: string;
+  years: number;
+  feePhp: number;
+  isPublic: boolean;
 };
 
 export type Slot = { id: string; doctorId: string; startsAt: string; isOnline: boolean };

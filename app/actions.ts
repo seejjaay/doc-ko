@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { findDemo, isUuid } from "@/lib/demo";
 import { when } from "@/lib/format";
 import { hashToken, loadDemo, toLink } from "@/lib/queries";
-import { BLOCKER_LABEL, BLOCKERS, cleanFields, linkState, statusOf } from "@/lib/rules";
+import { BLOCKER_LABEL, BLOCKERS, canRefer, cleanFields, linkState, statusOf } from "@/lib/rules";
 import type { Appointment, BlockerReason, Role, Urgency } from "@/lib/types";
 
 // Server actions are public endpoints. Each one checks who is signed in, reads only what that person owns,
@@ -100,9 +100,16 @@ export async function openNotice(id: string) {
   if (!data.read_at) await db().from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
   revalidatePath("/", "layout");
   const { referral_id: referral, appointment_id: visit } = data;
-  if (user.role === "specialist") redirect(visit ? `/specialist/${visit}` : "/specialist");
-  if (referral) redirect(`/${user.role}/${referral}`);
-  redirect(user.role === "patient" && visit ? `/patient/visits/${visit}` : HOME[user.role]);
+  if (user.role === "patient") {
+    if (referral) redirect(`/patient/${referral}`);
+    redirect(visit ? `/patient/visits/${visit}` : "/patient");
+  }
+  // A doctor gets the visit if it is with them, otherwise the referral they sent.
+  if (visit) {
+    const found = await db().from("appointments").select("doctor_id").eq("demo_id", value).eq("id", visit).maybeSingle();
+    if (found.data?.doctor_id === user.id) redirect(`/doctor/visits/${visit}`);
+  }
+  redirect(referral ? `/doctor/referrals/${referral}` : "/doctor");
 }
 
 export async function markAllRead(): Promise<Result> {
@@ -114,7 +121,7 @@ export async function markAllRead(): Promise<Result> {
   return error ? fail(SAVE_FAILED) : done({ message: "Marked all as read" });
 }
 
-// --- Referring doctor ---
+// --- Doctor: referring ---
 
 export async function createReferral(input: {
   patientId: string;
@@ -128,10 +135,12 @@ export async function createReferral(input: {
   if (!who) return fail(SIGNED_OUT);
   const { user, demo, world } = who;
   const patient = world.patient(input.patientId);
-  const specialists = world.doctors.filter((d) => d.role === "specialist" && d.specialty === input.specialty);
+  // Never yourself.
+  const specialists = world.doctors.filter((d) => d.id !== user.id && d.specialty === input.specialty);
   const reason = text(input.reason, 500);
 
   if (!patient) return fail("Choose a patient.");
+  if (!canRefer(user.id, patient, world.appointments)) return fail("You can refer only your own patients.");
   if (!specialists.length) return fail("Choose a specialty.");
   if (!reason) return fail("Write a reason for the referral, up to 500 characters.");
   if (!["routine", "soon", "urgent"].includes(input.urgency)) return fail("Choose how urgent this is.");
@@ -148,7 +157,7 @@ export async function createReferral(input: {
 
   await record(demo, { referralId: data.id }, `${user.name} sent the referral.`, [patient.id],
     `${user.name} referred you to ${input.specialty.toLowerCase()}.`);
-  return done({ message: `Referral sent to ${patient.name}`, href: `/doctor/${data.id}` });
+  return done({ message: `Referral sent to ${patient.name}`, href: `/doctor/referrals/${data.id}` });
 }
 
 export async function answerQuestion(referralId: string, answer: string): Promise<Result> {
@@ -182,7 +191,8 @@ export async function bookAppointment(input: {
 
   const slot = world.open(referral ? referral.onlineAllowed : true).find((s) => s.id === input.slotId);
   const doctor = world.doctor(slot?.doctorId ?? null);
-  if (!slot || !doctor || doctor.role !== "specialist") return fail("That time is no longer open. Pick another.");
+  if (!slot || !doctor) return fail("That time is no longer open. Pick another.");
+  if (referral && doctor.id === referral.referrerId) return fail("Choose a different doctor from the one who referred you.");
   if (referral && doctor.specialty !== referral.specialty) return fail("That doctor is in a different specialty.");
   if (world.appointments.length >= 50) return fail("This demo copy is full. Reset the demo data to continue.");
 
@@ -301,17 +311,17 @@ export async function revokeShareLink(linkId: string): Promise<Result> {
   return done({ message: "Link revoked" });
 }
 
-// --- Patient or specialist ---
+// --- Patient or doctor ---
 
 export async function cancelVisit(appointmentId: string, reason: string): Promise<Result> {
   const user = await currentUser();
-  if (!user || (user.role !== "patient" && user.role !== "specialist")) return fail(SIGNED_OUT);
+  if (!user) return fail(SIGNED_OUT);
   const who = await actor(user.role);
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
   if (!visit || visit.seenAt) return fail("This visit can't be cancelled.");
   const why = text(reason, 300);
-  if (user.role === "specialist" && !why) return fail("Give the patient a reason, up to 300 characters.");
+  if (user.role === "doctor" && !why) return fail("Give the patient a reason, up to 300 characters.");
   return removeVisit(who, visit, why, "cancelled");
 }
 
@@ -327,7 +337,7 @@ async function removeVisit(
   const { data, error } = await query.select("id");
   if (error || !data?.length) return fail("This visit has changed. Check its status.");
 
-  const referral = who.world.referrals.find((r) => r.id === visit.referralId);
+  const referral = [...who.world.referrals, ...who.world.received].find((r) => r.id === visit.referralId);
   const doctor = who.world.doctor(visit.doctorId);
   const byPatient = who.user.role === "patient";
   const line = `${who.user.name} ${verb} the visit on ${when(visit.startsAt)}.${why ? ` Reason: ${why}` : ""}`;
@@ -336,14 +346,14 @@ async function removeVisit(
   await record(who.demo, { referralId: visit.referralId, appointmentId: visit.id }, line, tell, line + next);
   return done({
     message: verb === "declined" ? "Declined. The patient has been told." : "Visit cancelled",
-    href: byPatient ? (referral ? `/patient/${referral.id}` : "/patient") : "/specialist",
+    href: byPatient ? (referral ? `/patient/${referral.id}` : "/patient") : "/doctor",
   });
 }
 
-// --- Specialist ---
+// --- Doctor: visits ---
 
 export async function declineVisit(appointmentId: string, reason: string): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
   if (!visit || visit.confirmedAt) return fail("This visit is no longer waiting for an answer.");
@@ -353,7 +363,7 @@ export async function declineVisit(appointmentId: string, reason: string): Promi
 }
 
 export async function confirmVisit(appointmentId: string): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
   if (!visit) return fail(MISSING);
@@ -366,7 +376,7 @@ export async function confirmVisit(appointmentId: string): Promise<Result> {
 }
 
 export async function markSeen(appointmentId: string): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
   if (!visit) return fail(MISSING);
@@ -378,10 +388,10 @@ export async function markSeen(appointmentId: string): Promise<Result> {
 }
 
 export async function sendNote(appointmentId: string, note: string): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
-  const referral = who.world.referrals.find((r) => r.id === visit?.referralId);
+  const referral = who.world.received.find((r) => r.id === visit?.referralId);
   if (!visit || !referral) return fail(MISSING);
   const value = text(note, 1000);
   if (!value) return fail("Write a note, up to 1,000 characters.");
@@ -394,7 +404,7 @@ export async function sendNote(appointmentId: string, note: string): Promise<Res
 }
 
 export async function addSlot(date: string, time: string, online: boolean): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || !/^\d{2}:\d{2}$/.test(time ?? "")) return fail("Choose a date and time.");
   const start = new Date(`${date}T${time}:00+08:00`);
@@ -410,13 +420,41 @@ export async function addSlot(date: string, time: string, online: boolean): Prom
 }
 
 export async function removeSlot(slotId: string): Promise<Result> {
-  const who = await actor("specialist");
+  const who = await actor("doctor");
   if (!who || !isUuid(slotId)) return fail(SIGNED_OUT);
   const { data, error } = await db().from("slots").delete()
     .eq("demo_id", who.demo).eq("doctor_id", who.user.id).eq("id", slotId).select("id");
   // 23503: the database refuses to remove a time that has a visit.
   if (error) return fail(error.code === "23503" ? "That time is booked. Cancel the visit first." : SAVE_FAILED);
   return data?.length ? done({ message: "Time removed" }) : fail(MISSING);
+}
+
+export async function saveProfile(input: {
+  about: string;
+  focus: string;
+  languages: string;
+  years: number;
+  feePhp: number;
+  isPublic: boolean;
+}): Promise<Result> {
+  const who = await actor("doctor");
+  if (!who) return fail(SIGNED_OUT);
+  const field = (value: unknown, max: number) => (typeof value === "string" && value.trim().length <= max ? value.trim() : null);
+  const about = field(input.about, 600);
+  const focus = field(input.focus, 300);
+  const languages = field(input.languages, 120);
+  if (about === null || focus === null || languages === null) return fail("One of those is too long.");
+  if (!Number.isInteger(input.years) || input.years < 0 || input.years > 70) return fail("Years in practice must be 0 to 70.");
+  if (!Number.isInteger(input.feePhp) || input.feePhp < 0 || input.feePhp > 100_000)
+    return fail("The fee must be a whole number of pesos, up to 100,000.");
+  const { error } = await db().from("doctor_profiles").upsert(
+    {
+      demo_id: who.demo, doctor_id: who.user.id, about, focus, languages, years: input.years,
+      fee_php: input.feePhp, is_public: Boolean(input.isPublic),
+    },
+    { onConflict: "demo_id,doctor_id" },
+  );
+  return error ? fail(SAVE_FAILED) : done({ message: "Profile saved" });
 }
 
 // --- Outside doctor (no account) ---

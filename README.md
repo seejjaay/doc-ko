@@ -1,6 +1,6 @@
 # Doc-Ko
 
-**Your doctor, your choice.** A referral and booking hub for a clinic network. Hackathon prototype.
+**Your doctor, your choice.** An appointment app for a clinic network that also carries referrals through. Hackathon prototype.
 
 **Live demo: https://doc-ko.vercel.app** (no sign-up)
 
@@ -11,24 +11,26 @@ track of the information. If something gets in the way, the visit may never happ
 
 ## The solution
 
-A doctor creates a referral and can recommend a specialist. The patient books that doctor or chooses another by
-schedule and estimated cost, approves what gets shared, and the specialist sends a note back to the referring doctor.
+Patients search for a doctor, read their profile and book. When a doctor refers a patient to another doctor, the
+patient books the recommended one or another by schedule and estimated cost, approves what gets shared, and the new
+doctor sends a note back to the one who referred.
 
 Referrals move through **To book > Booked > Confirmed > Seen > Note returned**.
 
-- The specialist **confirms** a booking, or declines it with a reason.
-- The patient can **change the time** (same doctor, confirmed again) or **cancel**. So can the specialist, with a reason.
-- Specialists **set their own open times**.
+- The doctor **confirms** a booking, or declines it with a reason.
+- The patient can **change the time** (same doctor, confirmed again) or **cancel**. So can the doctor, with a reason.
+- Doctors **set their own open times** and **write their own profile**, which they can hide.
+- A doctor can refer only their own patients: ones they have seen, or whose family doctor they are.
 - Everyone has an **inbox**, and each referral shows its **history**.
 
 When a referral stays unbooked, Doc-Ko asks **"What's stopping you?"** and offers a next step:
 
 | Reason | What Doc-Ko offers |
 |---|---|
-| Too expensive | Specialists with a lower estimated fee |
+| Too expensive | Doctors with a lower estimated fee |
 | Schedule doesn't work | Evening and weekend times, and other doctors |
 | Too far | Closer doctors, or online visits if the referring doctor allows them |
-| Nervous or unsure | A question to the referring doctor |
+| Nervous or unsure | A question to the doctor who referred them |
 
 These are simple rules, not AI. Doc-Ko gives no medical advice or diagnosis.
 
@@ -45,22 +47,23 @@ No sign-up. The sign-in screen has one-tap buttons for every demo account. The e
 | Role | Accounts |
 |---|---|
 | Patient | `ana`, `ben` |
-| Referring doctor | `tansay` |
-| Specialist | `serravilla`, `lacsaron`, `valdemor`, `abrantina`, `magbalon`, `almonria` |
+| Doctor | `tansay` (family medicine), `serravilla`, `lacsaron`, `valdemor`, `abrantina`, `magbalon`, `almonria` |
 
-**Switch account** is in the header, so one person can walk the whole story. One browser holds one sign-in; use a
-second device to watch two roles at once.
+**Switch account** is the round button in the header (in the sidebar on desktop), so one person can walk the whole
+story. One browser holds one sign-in; use a second device to watch two roles at once.
 
 ## Try the story in two minutes
 
-1. As **Dr. Elmira Tansay**, send Ana a cardiology referral and recommend Dr. Paolo Serravilla.
-2. Switch to **Ana**, open it, press **Demo: skip ahead 3 days**, then **Too expensive**.
-3. Pick a time with Dr. Mina Lacsaron and tick what to share.
-4. Switch to **Dr. Mina Lacsaron**. Only what you ticked is there. Confirm, mark as seen and send a note.
-5. Switch back to **Dr. Tansay** and open the note from the inbox.
+1. As **Ana**, book a visit with Dr. Elmira Tansay.
+2. Switch to **Dr. Tansay**, confirm it, mark it as seen and press **Refer to another doctor** (cardiology,
+   recommending Dr. Paolo Serravilla).
+3. Switch to **Ana**, open the referral, press **Demo: skip ahead 3 days**, then **Too expensive**.
+4. Pick a time with Dr. Mina Lacsaron and tick what to share.
+5. Switch to **Dr. Lacsaron**. Only what you ticked is there. Confirm, mark as seen and send a note.
+6. Switch back to **Dr. Tansay** and open the note from the inbox.
 
-**Reset demo data** (in Account) starts over. **Open on your phone** joins a second device to the same demo: scan
-first, then sign in.
+Short on time? Ana already has a cardiology referral waiting. **Reset demo data** (in Account) starts over.
+**Open on your phone** joins a second device to the same demo: scan first, then sign in.
 
 ## Privacy and security
 
@@ -68,8 +71,8 @@ first, then sign in.
 - The browser never talks to the database. Row-level security is on for every table, with no public access.
 - Passwords are stored as scrypt hashes. Sessions are random tokens in httpOnly cookies, stored only as hashes.
 - Every page and action checks who is signed in and only loads that person's records.
-- A specialist's page is built on the server from approved fields only, so unapproved details are never sent. A
-  declined or cancelled visit removes that doctor's access.
+- A doctor receiving a patient sees a page built on the server from approved fields only, so unapproved details are
+  never sent, and cannot open the referring doctor's page. A declined or cancelled visit removes their access.
 - Secure links use a random 32-byte token, stored only as a hash. They expire in 7 days, can be revoked, accept one
   reply and ask search engines not to index them.
 - Each visitor gets a private copy of the sample data. Copies older than 14 days are removed.

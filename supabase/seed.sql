@@ -20,14 +20,15 @@ on conflict (id) do update set
   offers_online = excluded.offers_online,
   schedule_summary = excluded.schedule_summary;
 
-insert into public.patients (id, name, age, area, history, medications, allergies)
+insert into public.patients (id, name, age, area, history, medications, allergies, family_doctor_id)
 values
-  ('ana', 'Ana Delmoro', 34, 'Tala Ridge', 'Asthma as a child. No heart problems recorded.', 'Cetirizine 10 mg when needed', 'Penicillin'),
-  ('ben', 'Ben Caravilla', 58, 'Mayari Bay', 'High blood pressure, noted in 2024.', 'Amlodipine 5 mg daily', 'None known')
+  ('ana', 'Ana Delmoro', 34, 'Tala Ridge', 'Asthma as a child. No heart problems recorded.', 'Cetirizine 10 mg when needed', 'Penicillin', 'tansay'),
+  ('ben', 'Ben Caravilla', 58, 'Mayari Bay', 'High blood pressure, noted in 2024.', 'Amlodipine 5 mg daily', 'None known', 'tansay')
 on conflict (id) do update set
   name = excluded.name,
   age = excluded.age,
   area = excluded.area,
   history = excluded.history,
   medications = excluded.medications,
-  allergies = excluded.allergies;
+  allergies = excluded.allergies,
+  family_doctor_id = excluded.family_doctor_id;

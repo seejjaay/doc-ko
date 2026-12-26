@@ -10,9 +10,9 @@ test("a specialist declines: the patient is told why and the doctor loses access
   await page.getByRole("dialog").getByLabel("Reason for the patient").fill("Test reason: clinic is closed that day.");
   await page.getByRole("dialog").getByRole("button", { name: "Decline booking" }).click();
   await toast(page, "Declined");
-  await expect(page).toHaveURL(/\/specialist$/);
+  await expect(page).toHaveURL(/\/doctor$/);
   await page.goto(visit);
-  await expect(page).toHaveURL(/\/specialist$/);
+  await expect(page).toHaveURL(/\/doctor$/);
 
   await switchTo(page, "Ana Delmoro");
   await expect(card(page, "Dermatology", "To book")).toBeVisible();
@@ -95,6 +95,13 @@ test("nobody can open another person's records", async ({ page }) => {
   await switchTo(page, "Dr. Mina Lacsaron");
   await expect(page.getByRole("main").getByText("Ana Delmoro")).toHaveCount(0);
 
+  // Receiving a patient never opens the sender's page, which shows everything the sender wrote.
+  await switchTo(page, "Dr. Iris Valdemor");
+  await page.goto(referral!.replace("/patient/", "/doctor/referrals/"));
+  await expect(page).toHaveURL(/\/doctor\/referrals$/);
+  await page.goto("/doctor/referrals/new?patient=ana");
+  await expect(page.getByText("You can refer a patient once")).toBeVisible();
+
   await tab(page, "Account").click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in with one tap" })).toBeVisible();
@@ -143,6 +150,7 @@ test("secure link: outside doctor sees only approved details and replies", async
   await expect(doctor.getByRole("heading", { name: "Your reply was sent" })).toBeVisible();
 
   await switchTo(page, "Dr. Elmira Tansay");
+  await tab(page, "Referrals").click();
   await card(page, "Ana Delmoro", "Cardiology").click();
   await expect(page.getByText("Test reply: I can see them")).toBeVisible();
   await expect(page.locator(".chip-note_returned")).toBeVisible();
@@ -209,8 +217,72 @@ test("too expensive can be booked with the keyboard alone", async ({ page }) => 
   await enter(page.getByRole("link", { name: "Demo: skip ahead 3 days" }));
   await enter(page.getByRole("button", { name: "Too expensive" }));
   const cheaper = page.locator("li.card", { has: page.getByRole("heading", { name: "Dr. Mina Lacsaron" }) });
-  await enter(cheaper.getByRole("link").first());
+  await enter(cheaper.getByRole("link", { name: /\d:\d\d/ }).first());
   await enter(page.getByRole("button", { name: "Select all" }));
   await enter(page.getByRole("button", { name: "Book and share 4 of 4 details" }));
   await toast(page, "Sent to Dr. Mina Lacsaron to confirm");
+});
+
+test("a family doctor visit leads to an onward referral", async ({ page }) => {
+  await startAs(page, "Ana Delmoro");
+  await page.getByRole("link", { name: "Book now" }).click();
+  await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Family medicine" }).click();
+  await page.getByRole("button", { name: "See times for Dr. Elmira Tansay" }).click();
+  await page.getByRole("group", { name: "Open times for Dr. Elmira Tansay" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: "Book and share no health details" }).click();
+  await toast(page, "Sent to Dr. Elmira Tansay to confirm");
+
+  await switchTo(page, "Dr. Elmira Tansay");
+  await card(page, "Ana Delmoro").click();
+  await expect(page.getByRole("link", { name: "Refer to another doctor" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirm visit" }).click();
+  await toast(page, "Visit confirmed");
+  await page.getByRole("button", { name: "Mark as seen" }).click();
+  await page.getByRole("link", { name: "Refer to another doctor" }).click();
+  await expect(page.getByLabel("Patient")).toHaveValue("ana");
+  await page.getByLabel("Specialty").selectOption("Orthopedics");
+  await page.getByLabel("Reason for referral").fill("Test onward referral: sore ankle.");
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Send referral" }).click();
+  await toast(page, "Referral sent to Ana Delmoro");
+  await expect(page).toHaveURL(/\/doctor\/referrals\//);
+
+  await switchTo(page, "Ana Delmoro");
+  await expect(card(page, "Orthopedics", "To book")).toBeVisible();
+});
+
+test("patients read the profile a doctor writes", async ({ page }) => {
+  await startAs(page, "Dr. Paolo Serravilla");
+  await tab(page, "Account").click();
+  await page.getByRole("link", { name: "Your public profile" }).click();
+  await expect(page.getByRole("button", { name: "Save profile" })).toBeDisabled();
+  await page.getByLabel("About you").fill("Test about: I see people on Mondays.");
+  await page.getByLabel("Estimated fee in pesos").fill("2500");
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await toast(page, "Profile saved");
+
+  await switchTo(page, "Ana Delmoro");
+  await card(page, "Cardiology").click();
+  await page.getByRole("link", { name: "Choose a doctor and time" }).click();
+  await page.getByRole("link", { name: "View profile of Dr. Paolo Serravilla" }).click();
+  await expect(page.getByText("Test about: I see people on Mondays.")).toBeVisible();
+  await expect(page.getByText("₱2,500")).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("link", { name: "See open times" }).click();
+  await expect(page.getByRole("heading", { name: "Times with Dr. Paolo Serravilla" })).toBeVisible();
+
+  await switchTo(page, "Dr. Paolo Serravilla");
+  await tab(page, "Account").click();
+  await page.getByRole("link", { name: "Your public profile" }).click();
+  await page.getByLabel("Show my profile to patients").uncheck();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await toast(page, "Profile saved");
+
+  await switchTo(page, "Ana Delmoro");
+  await tab(page, "Book").click();
+  await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Cardiology" }).click();
+  await page.getByRole("link", { name: "View profile of Dr. Paolo Serravilla" }).click();
+  await expect(page.getByText("This doctor hasn't shared a profile")).toBeVisible();
+  await expect(page.getByText("Test about: I see people on Mondays.")).toHaveCount(0);
 });

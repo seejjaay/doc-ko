@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SHARE_FIELDS } from "@/lib/rules";
 import type { Appointment, Doctor } from "@/lib/types";
-import { visitTime } from "./ui";
+import { Avatar, visitTime } from "./ui";
 import { CancelVisit } from "./visit-actions";
 
 /** The patient's view of a booked visit, with what they shared and what they can still change. */
@@ -10,7 +10,10 @@ export function VisitCard({ visit, doctor }: { visit: Appointment; doctor: Docto
     <section className="card mt-6">
       <h2>Your visit</h2>
       <dl className="rows mt-4">
-        <div><dt>Doctor</dt><dd className="font-bold">{doctor.name}</dd></div>
+        <div>
+          <dt>Doctor</dt>
+          <dd className="mt-1 flex items-center gap-3 font-bold"><Avatar name={doctor.name} />{doctor.name}</dd>
+        </div>
         <div>
           <dt>When and where</dt>
           <dd>{visitTime(visit.startsAt, visit.isOnline)}{visit.isOnline ? "" : `, ${doctor.area}`}</dd>

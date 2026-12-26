@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { answerQuestion, createReferral } from "@/app/actions";
+import { answerQuestion, createReferral, saveProfile } from "@/app/actions";
 import { peso } from "@/lib/format";
 import { URGENCY_LABEL } from "@/lib/rules";
-import type { Doctor, Urgency } from "@/lib/types";
+import type { Doctor, Profile, Urgency } from "@/lib/types";
 import { useAction } from "./actions-ui";
 
-export function ReferralForm({ patients, specialists }: { patients: { id: string; name: string }[]; specialists: Doctor[] }) {
-  const [patientId, setPatientId] = useState("");
+export function ReferralForm({ patients, specialists, initialPatientId }: {
+  patients: { id: string; name: string }[];
+  specialists: Doctor[];
+  initialPatientId: string;
+}) {
+  const [patientId, setPatientId] = useState(initialPatientId);
   const [specialty, setSpecialty] = useState("");
   const [reason, setReason] = useState("");
   const [urgency, setUrgency] = useState<Urgency>("routine");
@@ -67,7 +71,7 @@ export function ReferralForm({ patients, specialists }: { patients: { id: string
           </div>
         </fieldset>
         <div>
-          <label className="label" htmlFor="recommended">Recommend a specialist (optional)</label>
+          <label className="label" htmlFor="recommended">Recommend a doctor (optional)</label>
           <select id="recommended" className="field" disabled={!specialty} value={recommendedDoctorId} onChange={(e) => setRecommended(e.target.value)}>
             <option value="">No recommendation</option>
             {specialists.filter((d) => d.specialty === specialty).map((d) => (
@@ -103,6 +107,52 @@ export function AnswerForm({ referralId }: { referralId: string }) {
       <button className="btn btn-primary mt-3" disabled={pending || !answer.trim()}>
         {pending ? "Sending" : "Send answer"}
       </button>
+    </form>
+  );
+}
+
+export function ProfileForm({ saved }: { saved: Profile }) {
+  const [form, setForm] = useState(saved);
+  const { run, pending } = useAction();
+  const changed = JSON.stringify(form) !== JSON.stringify(saved);
+  const set = (patch: Partial<Profile>) => setForm({ ...form, ...patch });
+  const { about, focus, languages, years, feePhp, isPublic } = form;
+
+  return (
+    <form
+      className="card grid gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => saveProfile({ about, focus, languages, years, feePhp, isPublic }));
+      }}
+    >
+      <div>
+        <label className="label" htmlFor="about">About you</label>
+        <textarea id="about" className="field" rows={4} maxLength={600} value={about} onChange={(e) => set({ about: e.target.value })} />
+      </div>
+      <div>
+        <label className="label" htmlFor="focus">What you see patients for (separate with commas)</label>
+        <input id="focus" className="field" maxLength={300} value={focus} onChange={(e) => set({ focus: e.target.value })} />
+      </div>
+      <div>
+        <label className="label" htmlFor="languages">Languages</label>
+        <input id="languages" className="field" maxLength={120} value={languages} onChange={(e) => set({ languages: e.target.value })} />
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="years">Years in practice</label>
+          <input id="years" type="number" min={0} max={70} className="field" value={years} onChange={(e) => set({ years: Number(e.target.value) })} />
+        </div>
+        <div>
+          <label className="label" htmlFor="fee">Estimated fee in pesos</label>
+          <input id="fee" type="number" min={0} max={100000} step={50} className="field" value={feePhp} onChange={(e) => set({ feePhp: Number(e.target.value) })} />
+        </div>
+      </div>
+      <label className="flex cursor-pointer items-center gap-3">
+        <input type="checkbox" className="size-5 accent-primary" checked={isPublic} onChange={(e) => set({ isPublic: e.target.checked })} />
+        Show my profile to patients
+      </label>
+      <button className="btn btn-primary" disabled={pending || !changed}>{pending ? "Saving" : "Save profile"}</button>
     </form>
   );
 }

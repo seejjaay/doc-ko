@@ -12,7 +12,7 @@ export function CheckIn({ demo, referral }: { demo: Demo; referral: Referral }) 
   const open = demo.open(referral.onlineAllowed);
   const result =
     reason && reason !== "nervous"
-      ? suggest(reason, optionsFor(referral.specialty, demo.doctors, open), {
+      ? suggest(reason, optionsFor(referral.specialty, demo.doctors.filter((d) => d.id !== referral.referrerId), open), {
           recommendedId: referral.recommendedDoctorId,
           onlineAllowed: referral.onlineAllowed,
         })
@@ -36,6 +36,7 @@ export function CheckIn({ demo, referral }: { demo: Demo; referral: Referral }) 
                   doctor={doctor}
                   schedule={scheduleSummary(open.filter((s) => s.doctorId === doctor.id))}
                   recommendedBy={doctor.id === referral.recommendedDoctorId ? referrer.name : undefined}
+                  profileHref={`/patient/doctors/${doctor.id}?from=${referral.id}`}
                 />
                 {slots.length ? (
                   <ul className="mt-4 flex flex-wrap gap-2">

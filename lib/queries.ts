@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { db } from "./db";
 import { openSlots } from "./rules";
 import type {
-  Appointment, Doctor, HistoryEntry, Notice, Patient, Referral, ShareLink, Slot, Urgency, User,
+  Appointment, Doctor, HistoryEntry, Notice, Patient, Profile, Referral, ShareLink, Slot, Urgency, User,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- rows come back untyped from the database */
@@ -13,7 +13,7 @@ function rows(result: { data: any; error: { message: string } | null }): any[] {
 }
 
 const toDoctor = (r: any): Doctor => ({
-  id: r.id, name: r.name, specialty: r.specialty, role: r.role, area: r.area,
+  id: r.id, name: r.name, specialty: r.specialty, area: r.area,
   distanceKm: Number(r.distance_km), feePhp: r.fee_php, offersOnline: r.offers_online,
 });
 
@@ -28,7 +28,10 @@ export async function loadPeople() {
     db().from("doctors").select("*").order("fee_php"),
     db().from("patients").select("*").order("id"),
   ]);
-  return { doctors: rows(doctors).map(toDoctor), patients: rows(patients) as Patient[] };
+  return {
+    doctors: rows(doctors).map(toDoctor),
+    patients: rows(patients).map((r): Patient => ({ ...r, familyDoctorId: r.family_doctor_id })),
+  };
 }
 
 /**
@@ -36,14 +39,22 @@ export async function loadPeople() {
  * through here, so a record that isn't theirs simply isn't found.
  */
 export async function loadDemo(demo: string, user: User) {
-  const [people, slotRows, referralRows, visitRows, blockerRows, linkRows] = await Promise.all([
+  const [people, profileRows, slotRows, referralRows, visitRows, blockerRows, linkRows] = await Promise.all([
     loadPeople(),
+    db().from("doctor_profiles").select("*").eq("demo_id", demo),
     db().from("slots").select("*").eq("demo_id", demo).order("starts_at").limit(2000),
     db().from("referrals").select("*").eq("demo_id", demo).order("created_at", { ascending: false }),
     db().from("appointments").select("*").eq("demo_id", demo).order("created_at", { ascending: false }),
     db().from("blockers").select("*").eq("demo_id", demo),
     db().from("share_links").select("*").eq("demo_id", demo).order("created_at", { ascending: false }),
   ]);
+
+  const profiles: Profile[] = rows(profileRows).map((r) => ({
+    doctorId: r.doctor_id, about: r.about, focus: r.focus, languages: r.languages, years: r.years,
+    feePhp: r.fee_php, isPublic: r.is_public,
+  }));
+  // A doctor's own fee, once set, is the one shown and compared everywhere.
+  const doctors = people.doctors.map((d) => ({ ...d, feePhp: profiles.find((p) => p.doctorId === d.id)?.feePhp ?? d.feePhp }));
 
   const slots: Slot[] = rows(slotRows).map((r) => ({
     id: r.id, doctorId: r.doctor_id, startsAt: r.starts_at, isOnline: r.is_online,
@@ -62,41 +73,38 @@ export async function loadDemo(demo: string, user: User) {
 
   const blockers = rows(blockerRows);
   const links = rows(linkRows).map(toLink);
-  const appointments = all.filter((a) =>
-    user.role === "patient" ? a.patientId === user.id : user.role === "specialist" ? a.doctorId === user.id : true,
-  );
+  const appointments = all.filter((a) => (user.role === "patient" ? a.patientId : a.doctorId) === user.id);
 
-  const referrals: Referral[] = rows(referralRows)
-    .map((r): Referral => {
-      const blocker = blockers.find((b) => b.referral_id === r.id);
-      return {
-        id: r.id, patientId: r.patient_id, referrerId: r.referrer_id, specialty: r.specialty, reason: r.reason,
-        urgency: r.urgency, recommendedDoctorId: r.recommended_doctor_id, onlineAllowed: r.online_allowed,
-        createdAt: r.created_at,
-        appointment: all.find((a) => a.referralId === r.id) ?? null,
-        blocker: blocker ? { reason: blocker.reason, question: blocker.question, answer: blocker.answer } : null,
-        links: links.filter((l) => l.referralId === r.id),
-      };
-    })
-    .filter((r) =>
-      user.role === "patient" ? r.patientId === user.id
-      : user.role === "doctor" ? r.referrerId === user.id
-      : r.appointment?.doctorId === user.id,
-    );
-
-  const mine = user.role === "doctor" ? appointments.filter((a) => referrals.some((r) => r.id === a.referralId)) : appointments;
+  const everyReferral = rows(referralRows).map((r): Referral => {
+    const blocker = blockers.find((b) => b.referral_id === r.id);
+    return {
+      id: r.id, patientId: r.patient_id, referrerId: r.referrer_id, specialty: r.specialty, reason: r.reason,
+      urgency: r.urgency, recommendedDoctorId: r.recommended_doctor_id, onlineAllowed: r.online_allowed,
+      createdAt: r.created_at,
+      appointment: all.find((a) => a.referralId === r.id) ?? null,
+      blocker: blocker ? { reason: blocker.reason, question: blocker.question, answer: blocker.answer } : null,
+      links: links.filter((l) => l.referralId === r.id),
+    };
+  });
+  // Kept apart on purpose: a doctor sees everything on a referral they sent, but only what the patient
+  // approved on one they received.
+  const referrals = everyReferral.filter((r) => (user.role === "patient" ? r.patientId : r.referrerId) === user.id);
+  const received = everyReferral.filter((r) => user.role === "doctor" && r.appointment?.doctorId === user.id);
   const now = new Date();
 
   return {
     ...people,
+    doctors,
     now,
     referrals,
-    appointments: mine,
+    received,
+    appointments,
     slots,
     taken,
     open: (onlineAllowed: boolean) => openSlots(slots, taken, now, onlineAllowed),
-    doctor: (id: string | null) => people.doctors.find((d) => d.id === id),
+    doctor: (id: string | null) => doctors.find((d) => d.id === id),
     patient: (id: string) => people.patients.find((p) => p.id === id),
+    profile: (id: string) => profiles.find((p) => p.doctorId === id),
   };
 }
 

@@ -10,7 +10,7 @@ export const metadata = { title: "Book a visit" };
 
 export default async function Book({ params, searchParams }: PageProps<"/patient/[id]/book">) {
   const { user, demo } = await requireUser("patient");
-  const [{ id }, { slot }] = await Promise.all([params, searchParams]);
+  const [{ id }, { slot, doctor: wanted }] = await Promise.all([params, searchParams]);
   const world = await loadDemo(demo, user);
   const referral = world.referrals.find((r) => r.id === id) ?? redirect("/patient");
   const patient = world.patient(user.id)!;
@@ -24,7 +24,9 @@ export default async function Book({ params, searchParams }: PageProps<"/patient
     );
   }
 
-  const options = optionsFor(referral.specialty, world.doctors, world.open(referral.onlineAllowed));
+  // Whoever sent the referral isn't one of the choices.
+  const others = world.doctors.filter((d) => d.id !== referral.referrerId);
+  const options = optionsFor(referral.specialty, others, world.open(referral.onlineAllowed));
   return (
     <>
       <PageHead title={referral.specialty} back={{ href: `/patient/${referral.id}`, label: "the referral" }} />
@@ -36,6 +38,7 @@ export default async function Book({ params, searchParams }: PageProps<"/patient
         recommendedBy={world.doctor(referral.referrerId)!.name}
         health={{ reason: referral.reason, history: patient.history, medications: patient.medications, allergies: patient.allergies }}
         initialSlotId={typeof slot === "string" ? slot : null}
+        initialDoctorId={typeof wanted === "string" ? wanted : undefined}
       />
     </>
   );

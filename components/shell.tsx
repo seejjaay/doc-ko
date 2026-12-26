@@ -6,10 +6,12 @@ import { useEffect, useRef, useTransition } from "react";
 import { ROLE_LABEL } from "@/lib/accounts";
 import type { Role, User } from "@/lib/types";
 import { ResetButton, SwitchAccount } from "./dialogs";
+import { Avatar } from "./ui";
 
 const ICONS = {
   home: "M4 11 12 4l8 7v9h-5v-6H9v6H4z",
   plus: "M12 5v14M5 12h14",
+  send: "M4 12h13M12 6l6 6-6 6",
   clock: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
   inbox: "M4 13h4l1 3h6l1-3h4M5 5h14l2 8v6H3v-6z",
   user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c1-4 4-5 7-5s6 1 7 5",
@@ -29,12 +31,9 @@ const NAV: Record<Role, { href: string; label: string; icon: keyof typeof ICONS 
     { href: "/patient/find", label: "Book", icon: "plus" },
   ],
   doctor: [
-    { href: "/doctor", label: "Referrals", icon: "home" },
-    { href: "/doctor/new", label: "New", icon: "plus" },
-  ],
-  specialist: [
-    { href: "/specialist", label: "Visits", icon: "home" },
-    { href: "/specialist/times", label: "Open times", icon: "clock" },
+    { href: "/doctor", label: "Visits", icon: "home" },
+    { href: "/doctor/referrals", label: "Referrals", icon: "send" },
+    { href: "/doctor/times", label: "Open times", icon: "clock" },
   ],
 };
 
@@ -81,19 +80,21 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
       </aside>
 
       <div>
-        <header className="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 lg:hidden">
+        <header className="flex items-center justify-between gap-3 px-5 pt-4 lg:hidden">
           <p className="flex flex-wrap items-center gap-x-2 text-lead font-extrabold">
             Doc-Ko <span className="chip chip-sample">Sample data</span>
           </p>
-          <SwitchAccount currentId={user.id} />
+          <SwitchAccount currentId={user.id} className="cursor-pointer rounded-full ring-2 ring-white shadow-md">
+            <Avatar name={user.name} />
+          </SwitchAccount>
         </header>
-        <main id="main" className="mx-auto w-full max-w-2xl px-5 pb-32 pt-7 lg:pb-16 lg:pt-12">
-          <p className="mb-2 text-small text-muted lg:hidden">{user.name}, {ROLE_LABEL[user.role].toLowerCase()}</p>
+        <main id="main" className="mx-auto w-full max-w-2xl px-5 pb-32 pt-5 lg:pb-16 lg:pt-12">
+          <p className="sr-only">{user.name}, {ROLE_LABEL[user.role].toLowerCase()}</p>
           {children}
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-line bg-white p-2 lg:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex gap-1 rounded-t-3xl bg-white px-3 pb-3 pt-2 shadow-[0_-8px_28px_rgb(47_100_144/0.12)] lg:hidden">
         {items.map((i) => link(i, true))}
       </nav>
     </div>

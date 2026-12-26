@@ -1,6 +1,6 @@
 import { peso, km } from "./format";
 import type {
-  Appointment, BlockerReason, Doctor, Option, ShareField, ShareLink, Slot, SortKey, Status, Urgency,
+  Appointment, BlockerReason, Doctor, Option, Patient, ShareField, ShareLink, Slot, SortKey, Status, Urgency,
 } from "./types";
 
 export const STATUSES: Status[] = ["to_book", "booked", "confirmed", "seen", "note_returned"];
@@ -90,7 +90,7 @@ export function openSlots(slots: Slot[], taken: Set<string>, now: Date, onlineAl
 
 export function optionsFor(specialty: string, doctors: Doctor[], open: Slot[]): Option[] {
   return doctors
-    .filter((d) => d.role === "specialist" && d.specialty === specialty)
+    .filter((d) => d.specialty === specialty)
     .map((doctor) => ({ doctor, slots: open.filter((s) => s.doctorId === doctor.id) }));
 }
 
@@ -176,4 +176,12 @@ export function scheduleSummary(slots: Slot[]) {
     ? "Weekdays"
     : list(days.map((d) => DAY_NAMES[d]));
   return `${dayText}, ${list(times)}`;
+}
+
+/** A doctor may refer only their own patients: ones they have seen, or whose family doctor they are. */
+export function canRefer(doctorId: string, patient: Patient, visits: Appointment[]) {
+  return (
+    patient.familyDoctorId === doctorId ||
+    visits.some((v) => v.patientId === patient.id && v.doctorId === doctorId && v.seenAt)
+  );
 }

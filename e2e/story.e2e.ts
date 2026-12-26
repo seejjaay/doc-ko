@@ -3,12 +3,13 @@ import { card, fitsWidth, startAs, switchTo, tab, toast } from "./helpers";
 
 test("core flow: refer, book, share, confirm, note returned", async ({ page }) => {
   await startAs(page, "Dr. Elmira Tansay");
+  await tab(page, "Referrals").click();
   await fitsWidth(page);
-  await page.getByRole("link", { name: "New referral" }).click();
+  await page.getByRole("link", { name: "Refer a patient" }).click();
   await page.getByLabel("Patient").selectOption({ label: "Ana Delmoro" });
   await page.getByLabel("Specialty").selectOption("Cardiology");
   await page.getByLabel("Reason for referral").fill("Test referral: skipped beats after climbing stairs.");
-  await page.getByLabel("Recommend a specialist (optional)").selectOption("serravilla");
+  await page.getByLabel("Recommend a doctor (optional)").selectOption("serravilla");
   await fitsWidth(page);
   await page.getByRole("button", { name: "Send referral" }).click();
   await toast(page, "Referral sent to Ana Delmoro");
@@ -67,13 +68,14 @@ test("too expensive: cheaper specialist booked, doctor sees the reason", async (
 
   const cheaper = page.locator("li.card", { has: page.getByRole("heading", { name: "Dr. Mina Lacsaron" }) });
   await expect(cheaper.getByText("₱900")).toBeVisible();
-  await cheaper.getByRole("link").first().click();
+  await cheaper.getByRole("link", { name: /\d:\d\d/ }).first().click();
   await page.getByRole("button", { name: "Select all" }).click();
   await page.getByRole("button", { name: "Book and share 4 of 4 details" }).click();
   await toast(page, "Sent to Dr. Mina Lacsaron to confirm");
   await expect(page.locator(".chip-booked")).toBeVisible();
 
   await switchTo(page, "Dr. Elmira Tansay");
+  await tab(page, "Referrals").click();
   await card(page, "Ana Delmoro", "Cardiology").click();
   await expect(page.getByRole("heading", { name: "What was in the way" })).toBeVisible();
   await expect(page.getByText("Too expensive", { exact: true })).toBeVisible();
@@ -91,6 +93,7 @@ test("nervous: question goes to the referring doctor and is answered", async ({ 
   await toast(page, "Question sent to your doctor");
 
   await switchTo(page, "Dr. Elmira Tansay");
+  await tab(page, "Referrals").click();
   await card(page, "Ana Delmoro", "Cardiology").click();
   await page.getByLabel("Your answer").fill("Test answer: a short history and a heart tracing.");
   await page.getByRole("button", { name: "Send answer" }).click();

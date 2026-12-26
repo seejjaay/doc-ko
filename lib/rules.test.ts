@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkInDue, cleanFields, isOffHours, isOutside, linkState, openSlots, optionsFor, pickApproved, scheduleSummary, statusOf,
+  canRefer, checkInDue, cleanFields, isOffHours, isOutside, linkState, openSlots, optionsFor, pickApproved, scheduleSummary, statusOf,
   suggest,
 } from "./rules";
-import type { Appointment, Doctor, ShareLink, Slot } from "./types";
+import type { Appointment, Doctor, Patient, ShareLink, Slot } from "./types";
 
 const now = new Date("2026-12-26T06:00:00Z");
 
 const doctor = (id: string, feePhp: number, distanceKm: number): Doctor => ({
-  id, name: id, specialty: "Cardiology", role: "specialist", area: "x", distanceKm, feePhp,
+  id, name: id, specialty: "Cardiology", area: "x", distanceKm, feePhp,
   offersOnline: false,
 });
 const slot = (id: string, doctorId: string, startsAt: string, isOnline = false): Slot => ({
@@ -111,5 +111,18 @@ describe("schedule summary", () => {
       "Mon and Sat, mornings and evenings",
     );
     expect(scheduleSummary([])).toBe("No open times");
+  });
+});
+
+describe("who a doctor may refer", () => {
+  const patient = { id: "ana", familyDoctorId: "family" } as Patient;
+  const seen = visit({ patientId: "ana", doctorId: "cheap", seenAt: "x" });
+  it("allows the family doctor and a doctor who has seen them", () => {
+    expect(canRefer("family", patient, [])).toBe(true);
+    expect(canRefer("cheap", patient, [seen])).toBe(true);
+  });
+  it("refuses anyone else, including a doctor with only a booking", () => {
+    expect(canRefer("pricey", patient, [seen])).toBe(false);
+    expect(canRefer("cheap", patient, [visit({ patientId: "ana", doctorId: "cheap" })])).toBe(false);
   });
 });

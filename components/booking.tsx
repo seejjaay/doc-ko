@@ -20,10 +20,12 @@ export function BookingPicker(props: {
   recommendedBy?: string;
   health: Record<ShareField, string>;
   initialSlotId: string | null;
+  initialDoctorId?: string;
 }) {
   const { referralId, options, recommendedId, schedules } = props;
   const initial = options.find((o) => o.slots.some((s) => s.id === props.initialSlotId));
-  const [doctorId, setDoctorId] = useState(initial?.doctor.id ?? null);
+  const asked = options.find((o) => o.doctor.id === props.initialDoctorId && o.slots.length);
+  const [doctorId, setDoctorId] = useState((initial ?? asked)?.doctor.id ?? null);
   const [slotId, setSlotId] = useState(initial ? props.initialSlotId : null);
   const [sort, setSort] = useState<SortKey>(recommendedId ? "recommended" : "cost");
   const [fields, setFields] = useState<ShareField[]>([]);
@@ -79,6 +81,7 @@ export function BookingPicker(props: {
                   doctor={doctor}
                   schedule={schedules[doctor.id]!}
                   recommendedBy={doctor.id === recommendedId ? props.recommendedBy : undefined}
+                  profileHref={`/patient/doctors/${doctor.id}${referralId ? `?from=${referralId}` : ""}`}
                 />
                 <button
                   type="button"

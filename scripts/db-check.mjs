@@ -31,7 +31,7 @@ try {
   check("reset leaves other copies alone", (await count(b, "referrals")) === 5);
 
   for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "accounts",
-    "sessions", "events", "notifications"]) {
+    "sessions", "events", "notifications", "doctor_profiles"]) {
     const read = await visitor.from(table).select("*").limit(1);
     check(`public key cannot read ${table}`, Boolean(read.error) || read.data.length === 0);
   }

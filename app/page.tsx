@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CareArt } from "@/components/art";
 import { LoginForm } from "@/components/login-form";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, HOME, ROLE_LABEL } from "@/lib/accounts";
 import { currentUser } from "@/lib/auth";
@@ -19,20 +20,23 @@ export default async function SignIn() {
         <p className="flex items-center gap-2 text-card font-extrabold">
           Doc-Ko <span className="chip chip-sample">Sample data</span>
         </p>
-        <h1 className="mt-8">Your doctor, your choice.</h1>
+        <CareArt className="mt-6 w-28 lg:w-36" />
+        <h1 className="mt-4">
+          Your doctor, <span className="text-primary">your choice.</span>
+        </h1>
         <p className="mt-4 text-lead text-muted">
-          When your doctor says you need to see someone else, Doc-Ko carries the referral through, so you don&apos;t
-          start over.
+          Book a doctor in a few taps. And when your doctor refers you to someone else, Doc-Ko carries the referral
+          through, so you don&apos;t start over.
         </p>
       </div>
 
       <div className="grid gap-5 content-start lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <section className="card">
           <h2>Sign in with one tap</h2>
-          {(["patient", "doctor", "specialist"] as Role[]).map((role) => (
+          {(["patient", "doctor"] as Role[]).map((role) => (
             <div key={role} className="mt-5">
               <h3 className="text-small text-muted">{ROLE_LABEL[role]}</h3>
-              <ul className={`mt-2 grid gap-2 ${role === "specialist" ? "sm:grid-cols-2" : ""}`}>
+              <ul className={`mt-2 grid gap-2 ${role === "doctor" ? "sm:grid-cols-2" : ""}`}>
                 {DEMO_ACCOUNTS.filter((a) => a.role === role).map((a) => (
                   <li key={a.id}>
                     <form action={signInAs.bind(null, a.id)} className="h-full">
@@ -60,12 +64,14 @@ export default async function SignIn() {
       <div>
         <h2>Try the whole story</h2>
         <ol className="mt-3 list-decimal space-y-1.5 pl-6">
-          <li>As Dr. Tansay, send Ana a cardiology referral.</li>
-          <li>As Ana, open it, skip ahead three days and choose &quot;Too expensive&quot;.</li>
+          <li>As Ana, book a visit with Dr. Tansay.</li>
+          <li>As Dr. Tansay, confirm it, mark it as seen and refer Ana to cardiology.</li>
+          <li>As Ana, open the referral, skip ahead three days and choose &quot;Too expensive&quot;.</li>
           <li>Book a lower-cost doctor and tick what to share.</li>
-          <li>As that specialist, confirm, mark as seen and send a note.</li>
+          <li>As that doctor, confirm, mark as seen and send a note.</li>
           <li>As Dr. Tansay, read the note.</li>
         </ol>
+        <p className="mt-3">Short on time? Ana already has a cardiology referral waiting.</p>
         <p className="mt-10 text-small text-muted">
           Every person and doctor here is made up. Doc-Ko gives no medical advice or diagnosis.{" "}
           <a href="https://github.com/seejjaay/doc-ko" className="underline">Source code on GitHub</a>
