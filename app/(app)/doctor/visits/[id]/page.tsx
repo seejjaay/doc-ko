@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead, Timeline, visitTime } from "@/components/ui";
-import { CancelVisit, ConfirmOrDecline, NoteForm, SeenButton } from "@/components/visit-actions";
+import { peso } from "@/lib/format";
+import { CancelVisit, MeetingLinkForm, NoteForm, SeenButton } from "@/components/visit-actions";
 import { requireUser } from "@/lib/auth";
 import { loadDemo, loadHistory } from "@/lib/queries";
-import { pickApproved, SHARE_FIELDS, statusOf, URGENCY_LABEL } from "@/lib/rules";
+import { sharedWith, statusOf } from "@/lib/rules";
 
 export const metadata = { title: "Visit" };
 
@@ -17,16 +18,10 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
   const referral = world.received.find((r) => r.id === visit.referralId);
   const patient = world.patient(visit.patientId)!;
   const referrer = referral && world.doctor(referral.referrerId);
-  const status = statusOf({ appointment: visit, links: [] });
+  const status = statusOf({ appointment: visit });
 
-  // Only approved values are rendered, so nothing else ever reaches this browser.
-  const shared = pickApproved(visit.approvedFields, {
-    reason: referral ? `${referral.reason} (Urgency: ${URGENCY_LABEL[referral.urgency]})` : visit.visitReason || "Nothing written.",
-    history: patient.history,
-    medications: patient.medications,
-    allergies: patient.allergies,
-  });
-  const withheld = SHARE_FIELDS.filter((f) => !visit.approvedFields.includes(f.id));
+  // Only what was sent is rendered, so nothing else ever reaches this browser.
+  const shared = sharedWith(visit, referral?.reason);
   // History lines carry no health details, so the doctor can see the story of this visit.
   const history = (await loadHistory(demo, { appointmentId: visit.id }));
 
@@ -40,27 +35,24 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
       />
 
       <section className="card">
-        <h2>Shared by the patient</h2>
-        {shared.length ? (
+        <h2>Sent for this visit</h2>
+        {shared.reason || shared.note ? (
           <dl className="rows mt-4">
-            {shared.map((s) => (
-              <div key={s.id}><dt>{s.label}</dt><dd>{s.value}</dd></div>
-            ))}
+            {shared.reason && <div><dt>Reason for the visit, from {referrer?.name}</dt><dd>{shared.reason}</dd></div>}
+            {shared.note && <div><dt>Note from the patient</dt><dd className="whitespace-pre-line">{shared.note}</dd></div>}
           </dl>
         ) : (
-          <p className="mt-2">The patient shared no health details.</p>
+          <p className="mt-2">Nothing extra was sent.</p>
         )}
-        {withheld.length > 0 && (
-          <p className="mt-4 text-small text-muted">Not shared: {withheld.map((f) => f.label.toLowerCase()).join(", ")}.</p>
-        )}
+        {visit.payment && <p className="mt-4 text-small text-muted">{peso(visit.payment.amountPhp)} paid online (demo).</p>}
       </section>
 
       <div className="mt-6">
-        {status === "booked" && <ConfirmOrDecline appointmentId={visit.id} />}
-        {status === "confirmed" && (
+        {visit.isOnline && !visit.seenAt && <MeetingLinkForm key={visit.meetingUrl ?? ""} appointmentId={visit.id} current={visit.meetingUrl} />}
+        {!visit.seenAt && (
           <div className="flex flex-wrap gap-3">
             <SeenButton appointmentId={visit.id} />
-            <CancelVisit appointmentId={visit.id} />
+            <CancelVisit appointmentId={visit.id} paid={visit.payment?.amountPhp} />
           </div>
         )}
         {visit.seenAt && referrer && !visit.note && <NoteForm appointmentId={visit.id} referrer={referrer.name} />}

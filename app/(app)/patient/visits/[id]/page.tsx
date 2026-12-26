@@ -17,7 +17,7 @@ export default async function PatientVisit({ params }: PageProps<"/patient/visit
 
   return (
     <>
-      <PageHead title={doctor.specialty} back={{ href: "/patient", label: "home" }} status={statusOf({ appointment: visit, links: [] })} />
+      <PageHead title={doctor.specialty} back={{ href: "/patient", label: "home" }} status={statusOf({ appointment: visit })} />
       <VisitCard visit={visit} doctor={doctor} />
       <Timeline entries={await loadHistory(demo, { appointmentId: visit.id })} />
     </>

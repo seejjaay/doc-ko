@@ -23,7 +23,7 @@ export default async function DoctorSchedule() {
         startsAt: s.startsAt,
         isOnline: s.isOnline,
         visit: visit
-          ? { id: visit.id, patient: world.patient(visit.patientId)!.name, status: statusOf({ appointment: visit, links: [] }) }
+          ? { id: visit.id, patient: world.patient(visit.patientId)!.name, status: statusOf({ appointment: visit }) }
           : null,
       }];
     });

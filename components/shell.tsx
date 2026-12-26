@@ -80,7 +80,7 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
       </aside>
 
       <div>
-        <header className="flex items-center justify-between gap-3 px-5 pt-4 lg:hidden">
+        <header className="app-bar flex items-center justify-between gap-3 px-5 pt-4 lg:hidden">
           <p className="flex flex-wrap items-center gap-x-2 text-lead font-extrabold">
             Doc-Ko <span className="chip chip-sample">Sample data</span>
           </p>

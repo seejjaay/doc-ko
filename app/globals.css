@@ -141,7 +141,6 @@
   .chip-to_book,
   .chip-sample { background: var(--color-butter); }
   .chip-booked { background: var(--color-sky); }
-  .chip-confirmed { background: var(--color-sage); }
   .chip-seen { background: var(--color-sky-tint); }
   .chip-note_returned { background: var(--color-primary); color: #fff; }
 
@@ -172,4 +171,12 @@
 @media (prefers-reduced-motion: reduce) {
   .card-link { transition: none; }
   .late { animation-duration: 0.01s; }
+}
+
+/* The referral letter prints on its own, without the app around it. */
+@media print {
+  aside, nav, header.app-bar, .no-print, .skip { display: none !important; }
+  body { background: #fff; }
+  main { max-width: none; padding: 0 !important; }
+  .card { box-shadow: none; }
 }

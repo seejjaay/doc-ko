@@ -1,15 +1,15 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { card, fitsWidth, otherDevice, signIn, startAs, switchTo, tab, toast } from "./helpers";
 
-test("a specialist declines: the patient is told why and the doctor loses access", async ({ page }) => {
+test("a doctor cancels: the patient is told why and the doctor loses access", async ({ page }) => {
   await startAs(page, "Dr. Iris Valdemor");
   await card(page, "Ana Delmoro").click();
-  await expect(page.getByText("Penicillin")).toBeVisible();
+  await expect(page.getByText("Itchy rash on both forearms")).toBeVisible();
   const visit = page.url();
-  await page.getByRole("button", { name: "Decline" }).click();
+  await page.getByRole("button", { name: "Cancel visit" }).click();
   await page.getByRole("dialog").getByLabel("Reason for the patient").fill("Test reason: clinic is closed that day.");
-  await page.getByRole("dialog").getByRole("button", { name: "Decline booking" }).click();
-  await toast(page, "Declined");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel visit" }).click();
+  await toast(page, "Visit cancelled");
   await expect(page).toHaveURL(/\/doctor$/);
   await page.goto(visit);
   await expect(page).toHaveURL(/\/doctor$/);
@@ -28,7 +28,7 @@ test("a patient changes the time, then cancels", async ({ page }) => {
   await page.getByRole("list", { name: "Other open times" }).getByRole("button").first().click();
   await fitsWidth(page);
   await page.getByRole("button", { name: /^Move to/ }).click();
-  await toast(page, "New time sent to the doctor to confirm");
+  await toast(page, "Visit moved");
   await expect(page.locator(".chip-booked")).toBeVisible();
 
   await page.getByRole("button", { name: "Cancel visit" }).click();
@@ -66,23 +66,108 @@ test("a specialist's new open time can be booked by a patient", async ({ page })
   await toast(page, "Time removed");
 });
 
+const specialtyChip = (page: Page, name: string) =>
+  page.getByRole("group", { name: "Specialty" }).getByRole("button", { name });
+const finishBooking = (page: Page) => page.getByRole("button", { name: /^(Confirm booking|Pay .* and book)$/ });
+
 test("direct booking without a referral", async ({ page }) => {
   await startAs(page, "Ana Delmoro");
   await tab(page, "Book").click();
-  await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Dermatology" }).click();
+  await specialtyChip(page, "Dermatology").click();
   await fitsWidth(page);
   await page.getByRole("button", { name: "See times for Dr. Noel Abrantina" }).click();
   await page.getByRole("list", { name: "Open times for Dr. Noel Abrantina" }).getByRole("button").first().click();
-  await page.getByLabel("What is the visit for? (optional)").fill("Test visit: skin check.");
-  await page.getByRole("checkbox", { name: /Reason for the visit/ }).check();
-  await page.getByRole("button", { name: "Book and share 1 of 4 details" }).click();
-  await toast(page, "Sent to Dr. Noel Abrantina to confirm");
+  await page.getByLabel("Your note (optional)").fill("Test visit: skin check.");
+  await finishBooking(page).click();
+  await toast(page, "Booked with Dr. Noel Abrantina");
   await expect(page).toHaveURL(/\/patient\/visits\//);
 
   await switchTo(page, "Dr. Noel Abrantina");
   await card(page, "Ana Delmoro").click();
   await expect(page.getByText("Test visit: skin check.")).toBeVisible();
   await expect(page.getByText("Penicillin")).toHaveCount(0);
+});
+
+test("online visit: paid while booking, meeting link sent, refunded on cancel", async ({ page }) => {
+  await startAs(page, "Ana Delmoro");
+  await tab(page, "Book").click();
+  await page.getByLabel("Search doctors, specialties, hospitals or concerns").fill("Tansay");
+  await page.getByRole("button", { name: "See times for Dr. Elmira Tansay" }).click();
+  await page.getByRole("list", { name: "Open times for Dr. Elmira Tansay" }).getByRole("button", { name: /Online/ }).first().click();
+  await expect(page.getByText("Demo payment. No money moves")).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Pay ₱600 and book" }).click();
+  await toast(page, "Booked with Dr. Elmira Tansay");
+  await expect(page.getByText("₱600 paid online (demo)", { exact: true })).toBeVisible();
+  await expect(page.getByText("will send the meeting link here")).toBeVisible();
+
+  await switchTo(page, "Dr. Elmira Tansay");
+  await expect(card(page, "Ana Delmoro", "Needs a meeting link")).toBeVisible();
+  await card(page, "Ana Delmoro").click();
+  await page.getByLabel("Meeting link for this online visit").fill("http://meet.example.com/abc");
+  await page.getByRole("button", { name: "Send link to patient" }).click();
+  await toast(page, "starts with https://");
+  await page.getByLabel("Meeting link for this online visit").fill("https://meet.example.com/abc");
+  await page.getByRole("button", { name: "Send link to patient" }).click();
+  await toast(page, "Link sent to the patient");
+  await fitsWidth(page);
+
+  await switchTo(page, "Ana Delmoro");
+  await card(page, "Dr. Elmira Tansay", "Family medicine").click();
+  await expect(page.getByRole("link", { name: "Join the online visit" })).toHaveAttribute("href", "https://meet.example.com/abc");
+  await expect(page.getByText("Opens meet.example.com")).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Cancel visit" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel visit" }).click();
+  await toast(page, "Visit cancelled and refunded");
+  await tab(page, /Inbox/).click();
+  await expect(page.getByText("₱600 demo payment refunded").first()).toBeVisible();
+  await switchTo(page, "Dr. Elmira Tansay");
+  await tab(page, /Inbox/).click();
+  await expect(page.getByText("₱600 demo payment refunded").first()).toBeVisible();
+});
+
+test("search and filter doctors", async ({ page }) => {
+  await startAs(page, "Ana Delmoro");
+  const search = () => page.getByLabel("Search doctors, specialties, hospitals or concerns");
+  await page.getByLabel("Search doctors or specialties").fill("Sinaglaya");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("3 doctors")).toBeVisible();
+  await search().fill("knee");
+  await expect(page.getByText("2 doctors")).toBeVisible();
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByLabel("Hospital or location").selectOption("Mayari Bay Medical Center");
+  await expect(page.getByText("1 doctor", { exact: true })).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("button", { name: "Remove filter Mayari Bay Medical Center" }).click();
+  await expect(page.getByText("2 doctors")).toBeVisible();
+  await search().fill("zzzz");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByText("7 doctors")).toBeVisible();
+});
+
+test("seeing a doctor outside the network: letter, and the referrer is told", async ({ page }) => {
+  await startAs(page, "Ana Delmoro");
+  await card(page, "Cardiology").click();
+  await page.getByRole("link", { name: "Referral letter" }).click();
+  await expect(page.getByText("Sample only. Not a real medical document.")).toBeVisible();
+  await expect(page.getByText("Heart racing on and off")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+  await fitsWidth(page);
+  await page.getByRole("link", { name: "Back to the referral" }).click();
+  await page.getByRole("button", { name: "I'm seeing someone outside" }).click();
+  await toast(page, "Your referring doctor has been told");
+  await expect(page.getByRole("heading", { name: "You're seeing someone outside" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Demo: skip ahead 3 days" })).toHaveCount(0);
+
+  await switchTo(page, "Dr. Elmira Tansay");
+  await tab(page, "Referrals").click();
+  await expect(card(page, "Ana Delmoro", "Outside doctor")).toBeVisible();
+
+  await switchTo(page, "Ana Delmoro");
+  await card(page, "Cardiology").click();
+  await page.getByRole("button", { name: "Choose a doctor here instead" }).click();
+  await expect(page.getByRole("link", { name: "Choose a doctor and time" })).toBeVisible();
 });
 
 test("nobody can open another person's records", async ({ page }) => {
@@ -125,53 +210,6 @@ test("email and password sign-in", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("dockodemo2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/patient$/);
-});
-
-async function createLink(page: Page) {
-  await startAs(page, "Ana Delmoro");
-  await card(page, "Cardiology").click();
-  await page.getByText("Seeing a doctor outside the network?").click();
-  await page.getByRole("checkbox", { name: /Allergies/ }).check();
-  await page.getByRole("button", { name: "Create secure link" }).click();
-  await toast(page, "Secure link created");
-  return page.getByLabel("Your secure link").inputValue();
-}
-
-test("secure link: outside doctor sees only approved details and replies", async ({ page, browser }) => {
-  const url = await createLink(page);
-  await fitsWidth(page);
-
-  const doctor = await otherDevice(browser);
-  await doctor.goto(url);
-  await expect(doctor.getByText("Penicillin")).toBeVisible();
-  const raw = await (await doctor.request.get(url)).text();
-  expect(raw).toContain("Penicillin");
-  expect(raw).not.toContain("Cetirizine");
-  expect(raw).not.toContain("Heart racing");
-  await fitsWidth(doctor);
-  await doctor.getByLabel("Your name").fill("Test Outside Doctor");
-  await doctor.getByLabel(/Reply to/).fill("Test reply: I can see them on Friday.");
-  await doctor.getByRole("button", { name: "Send reply" }).click();
-  await expect(doctor.getByRole("heading", { name: "Your reply was sent" })).toBeVisible();
-
-  await switchTo(page, "Dr. Elmira Tansay");
-  await tab(page, "Referrals").click();
-  await card(page, "Ana Delmoro", "Cardiology").click();
-  await expect(page.getByText("Test reply: I can see them")).toBeVisible();
-  await expect(page.locator(".chip-note_returned")).toBeVisible();
-});
-
-test("a revoked or made-up link shows nothing", async ({ page, browser }) => {
-  const url = await createLink(page);
-  await page.getByRole("button", { name: "Revoke link" }).click();
-  await toast(page, "Link revoked");
-
-  const doctor = await otherDevice(browser);
-  await doctor.goto(url);
-  await expect(doctor.getByRole("heading", { name: "This link has been turned off" })).toBeVisible();
-  await expect(doctor.getByText("Penicillin")).toHaveCount(0);
-  await doctor.goto(new URL("/s/not-a-real-link", url).toString());
-  await expect(doctor.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
 });
 
 test("a second device joins the same demo copy", async ({ page, browser }) => {
@@ -223,25 +261,22 @@ test("too expensive can be booked with the keyboard alone", async ({ page }) => 
   await enter(page.getByRole("button", { name: "Too expensive" }));
   const cheaper = page.locator("li.card", { has: page.getByRole("heading", { name: "Dr. Mina Lacsaron" }) });
   await enter(cheaper.getByRole("link", { name: /\d:\d\d/ }).first());
-  await enter(page.getByRole("button", { name: "Select all" }));
-  await enter(page.getByRole("button", { name: "Book and share 4 of 4 details" }));
-  await toast(page, "Sent to Dr. Mina Lacsaron to confirm");
+  await enter(page.getByRole("button", { name: "Confirm booking" }));
+  await toast(page, "Booked with Dr. Mina Lacsaron");
 });
 
 test("a family doctor visit leads to an onward referral", async ({ page }) => {
   await startAs(page, "Ana Delmoro");
   await page.getByRole("link", { name: "Book now" }).click();
-  await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Family medicine" }).click();
+  await specialtyChip(page, "Family medicine").click();
   await page.getByRole("button", { name: "See times for Dr. Elmira Tansay" }).click();
   await page.getByRole("list", { name: "Open times for Dr. Elmira Tansay" }).getByRole("button").first().click();
-  await page.getByRole("button", { name: "Book and share no health details" }).click();
-  await toast(page, "Sent to Dr. Elmira Tansay to confirm");
+  await finishBooking(page).click();
+  await toast(page, "Booked with Dr. Elmira Tansay");
 
   await switchTo(page, "Dr. Elmira Tansay");
   await card(page, "Ana Delmoro").click();
   await expect(page.getByRole("link", { name: "Refer to another doctor" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Confirm visit" }).click();
-  await toast(page, "Visit confirmed");
   await page.getByRole("button", { name: "Mark as seen" }).click();
   await page.getByRole("link", { name: "Refer to another doctor" }).click();
   await expect(page.getByLabel("Patient")).toHaveValue("ana");
@@ -286,7 +321,7 @@ test("patients read the profile a doctor writes", async ({ page }) => {
 
   await switchTo(page, "Ana Delmoro");
   await tab(page, "Book").click();
-  await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Cardiology" }).click();
+  await specialtyChip(page, "Cardiology").click();
   await page.getByRole("link", { name: "View profile of Dr. Paolo Serravilla" }).click();
   await expect(page.getByText("This doctor hasn't shared a profile")).toBeVisible();
   await expect(page.getByText("Test about: I see people on Mondays.")).toHaveCount(0);

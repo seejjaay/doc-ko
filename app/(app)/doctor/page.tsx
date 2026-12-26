@@ -10,9 +10,9 @@ export default async function DoctorVisits() {
   const { user, demo } = await requireUser("doctor");
   const world = await loadDemo(demo, user);
   const visits = [...world.appointments].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const needsLink = (a: Appointment) => a.isOnline && !a.meetingUrl && !a.seenAt;
   const groups = [
-    { title: "To confirm", list: visits.filter((a) => !a.confirmedAt && !a.seenAt), attention: true },
-    { title: "Upcoming", list: visits.filter((a) => a.confirmedAt && !a.seenAt), attention: false },
+    { title: "Upcoming", list: visits.filter((a) => !a.seenAt), attention: false },
     { title: "Seen", list: visits.filter((a) => a.seenAt).reverse(), attention: false },
   ];
 
@@ -21,11 +21,11 @@ export default async function DoctorVisits() {
       <AppointmentCard
         href={`/doctor/visits/${a.id}`}
         name={world.patient(a.patientId)!.name}
-        sub={a.referralId ? "Referred to you" : "Booked without a referral"}
+        sub={needsLink(a) ? "Needs a meeting link" : a.referralId ? "Referred to you" : "Booked without a referral"}
         startsAt={a.startsAt}
         isOnline={a.isOnline}
-        status={statusOf({ appointment: a, links: [] })}
-        attention={attention}
+        status={statusOf({ appointment: a })}
+        attention={attention || needsLink(a)}
       />
     </li>
   );

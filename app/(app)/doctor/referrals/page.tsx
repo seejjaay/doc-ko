@@ -3,7 +3,7 @@ import { Chip, Empty, PageHead } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { day } from "@/lib/format";
 import { loadDemo } from "@/lib/queries";
-import { BLOCKER_LABEL, isOutside, statusOf } from "@/lib/rules";
+import { BLOCKER_LABEL, statusOf } from "@/lib/rules";
 import type { Referral } from "@/lib/types";
 
 export const metadata = { title: "Referrals" };
@@ -25,7 +25,7 @@ export default async function SentReferrals() {
         <span className="mt-1 block text-muted">{r.specialty}, sent {day(r.createdAt)}</span>
         {stuck(r) && <span className="mt-1 block font-bold">Stuck: {BLOCKER_LABEL[r.blocker!.reason]}</span>}
         {stuck(r) && r.blocker?.question && !r.blocker.answer && <span className="block">A question is waiting for you</span>}
-        {isOutside(r, world.now) && <span className="chip mt-2">Outside doctor</span>}
+        {r.outsideAt && <span className="chip mt-2">Outside doctor</span>}
       </Link>
     </li>
   );

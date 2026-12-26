@@ -1,6 +1,5 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,15 +7,15 @@ import { DEMO_ACCOUNTS, HOME } from "@/lib/accounts";
 import { checkPassword, currentUser, endSession, startSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findDemo, isUuid } from "@/lib/demo";
-import { when } from "@/lib/format";
-import { hashToken, loadDemo, toLink } from "@/lib/queries";
-import { BLOCKER_LABEL, BLOCKERS, canRefer, cleanFields, linkState, statusOf } from "@/lib/rules";
-import type { Appointment, BlockerReason, Role, Urgency } from "@/lib/types";
+import { peso, when } from "@/lib/format";
+import { loadDemo } from "@/lib/queries";
+import { BLOCKER_LABEL, BLOCKERS, canRefer, statusOf } from "@/lib/rules";
+import type { BlockerReason, Role, Urgency } from "@/lib/types";
 
 // Server actions are public endpoints. Each one checks who is signed in, reads only what that person owns,
 // and validates everything the browser sent.
 
-export type Result = { ok: boolean; message: string; href?: string; token?: string };
+export type Result = { ok: boolean; message: string; href?: string };
 
 const fail = (message: string): Result => ({ ok: false, message });
 const SIGNED_OUT = "You've been signed out. Sign in again to continue.";
@@ -176,18 +175,13 @@ export async function answerQuestion(referralId: string, answer: string): Promis
 
 // --- Patient ---
 
-export async function bookAppointment(input: {
-  referralId: string | null;
-  slotId: string;
-  fields: string[];
-  visitReason?: string;
-}): Promise<Result> {
+export async function bookAppointment(input: { referralId: string | null; slotId: string; note?: string }): Promise<Result> {
   const who = await actor("patient");
   if (!who) return fail(SIGNED_OUT);
   const { user, demo, world } = who;
   const referral = input.referralId ? world.referrals.find((r) => r.id === input.referralId) : null;
   if (referral === undefined) return fail(MISSING);
-  if (referral && statusOf(referral) !== "to_book") return fail("This referral is already booked or answered.");
+  if (referral && statusOf(referral) !== "to_book") return fail("This referral is already booked.");
 
   const slot = world.open(referral ? referral.onlineAllowed : true).find((s) => s.id === input.slotId);
   const doctor = world.doctor(slot?.doctorId ?? null);
@@ -195,28 +189,30 @@ export async function bookAppointment(input: {
   if (referral && doctor.id === referral.referrerId) return fail("Choose a different doctor from the one who referred you.");
   if (referral && doctor.specialty !== referral.specialty) return fail("That doctor is in a different specialty.");
   if (world.appointments.length >= 50) return fail("This demo copy is full. Reset the demo data to continue.");
+  const note = typeof input.note === "string" ? input.note.trim() : "";
+  if (note.length > 500) return fail("Keep your note under 500 characters.");
 
-  const { data, error } = await db().from("appointments").insert({
-    demo_id: demo, patient_id: user.id, doctor_id: doctor.id, slot_id: slot.id, referral_id: referral?.id ?? null,
-    approved_fields: cleanFields(input.fields), visit_reason: referral ? "" : (text(input.visitReason, 500) ?? ""),
-  }).select("id").single();
+  // Online visits are paid while booking. The amount comes from the doctor's fee, never from the browser.
+  const amount = slot.isOnline ? doctor.feePhp : null;
+  const { data, error } = await db().rpc("book_visit", {
+    p_demo: demo, p_patient: user.id, p_doctor: doctor.id, p_slot: slot.id,
+    p_referral: referral?.id ?? null, p_note: note, p_amount: amount,
+  });
   // 23505: unique violation, so someone else took the time or the referral was just booked.
   if (error) return fail(error.code === "23505" ? "That time was just taken. Pick another." : SAVE_FAILED);
 
-  const target = { referralId: referral?.id, appointmentId: data.id };
-  const line = `${user.name} booked ${doctor.name} for ${when(slot.startsAt)}.`;
-  await record(demo, target, line, [doctor.id], `New booking from ${user.name}, ${when(slot.startsAt)}. Please confirm it.`);
+  const target = { referralId: referral?.id, appointmentId: data as string };
+  const paid = amount === null ? "" : ` ${peso(amount)} paid online (demo).`;
+  const line = `${user.name} booked ${doctor.name} for ${when(slot.startsAt)}.${paid}`;
+  await record(demo, target, line, [doctor.id], `New booking from ${user.name}, ${when(slot.startsAt)}.`);
   if (referral) {
-    // An in-network booking closes any outside-doctor link.
-    await db().from("share_links").update({ revoked_at: new Date().toISOString() })
-      .eq("demo_id", demo).eq("referral_id", referral.id).is("revoked_at", null).is("replied_at", null);
     await db().from("notifications").insert({
-      demo_id: demo, account_id: referral.referrerId, referral_id: referral.id, appointment_id: data.id, message: line,
+      demo_id: demo, account_id: referral.referrerId, referral_id: referral.id, appointment_id: data, message: line,
     });
   }
   return done({
-    message: `Sent to ${doctor.name} to confirm`,
-    href: referral ? `/patient/${referral.id}` : `/patient/visits/${data.id}`,
+    message: `Booked with ${doctor.name}`,
+    href: referral ? `/patient/${referral.id}` : `/patient/visits/${data}`,
   });
 }
 
@@ -228,19 +224,36 @@ export async function rescheduleVisit(appointmentId: string, slotId: string): Pr
   if (!visit || visit.seenAt) return fail("This visit can't be moved.");
   const referral = world.referrals.find((r) => r.id === visit.referralId);
   const slot = world.open(referral ? referral.onlineAllowed : true).find((s) => s.id === slotId);
-  // Same doctor only: what was approved for them must not carry over to someone else.
-  if (!slot || slot.doctorId !== visit.doctorId) return fail("That time is no longer open. Pick another.");
-  const { data, error } = await db().from("appointments").update({ slot_id: slot.id, confirmed_at: null })
+  // Same doctor, so nothing shared reaches anyone new. Same kind of visit, so what was paid still fits.
+  if (!slot || slot.doctorId !== visit.doctorId || slot.isOnline !== visit.isOnline)
+    return fail("That time is no longer open. Pick another.");
+  // A link sent for the old time may not work for the new one.
+  const { data, error } = await db().from("appointments").update({ slot_id: slot.id, meeting_url: null })
     .eq("demo_id", demo).eq("id", visit.id).is("seen_at", null).select("id");
   if (error) return fail(error.code === "23505" ? "That time was just taken. Pick another." : SAVE_FAILED);
   if (!data?.length) return fail(MISSING);
-  await record(demo, { referralId: visit.referralId, appointmentId: visit.id },
-    `${user.name} moved the visit to ${when(slot.startsAt)}.`, [visit.doctorId],
-    `${user.name} moved their visit to ${when(slot.startsAt)}. Please confirm it.`);
-  return done({
-    message: "New time sent to the doctor to confirm",
-    href: referral ? `/patient/${referral.id}` : `/patient/visits/${visit.id}`,
-  });
+  const again = visit.isOnline ? " Send a new meeting link." : "";
+  const line = `${user.name} moved the visit to ${when(slot.startsAt)}.`;
+  await record(demo, { referralId: visit.referralId, appointmentId: visit.id }, line, [visit.doctorId], line + again);
+  return done({ message: "Visit moved", href: referral ? `/patient/${referral.id}` : `/patient/visits/${visit.id}` });
+}
+
+/** The patient is arranging this referral with a doctor outside the network, or has changed their mind. */
+export async function markOutside(referralId: string, outside: boolean): Promise<Result> {
+  const who = await actor("patient");
+  if (!who) return fail(SIGNED_OUT);
+  const referral = who.world.referrals.find((r) => r.id === referralId);
+  if (!referral) return fail(MISSING);
+  if (statusOf(referral) !== "to_book") return fail("This referral is already booked.");
+  const { error } = await db().from("referrals").update({ outside_at: outside ? new Date().toISOString() : null })
+    .eq("demo_id", who.demo).eq("id", referral.id);
+  if (error) return fail(SAVE_FAILED);
+  if (Boolean(referral.outsideAt) !== outside) {
+    await record(who.demo, { referralId: referral.id },
+      outside ? `${who.user.name} is seeing a doctor outside the network.` : `${who.user.name} is choosing in the network again.`,
+      [referral.referrerId]);
+  }
+  return done({ message: outside ? "Your referring doctor has been told" : "Back to choosing a doctor" });
 }
 
 export async function setBlocker(referralId: string, reason: string): Promise<Result> {
@@ -277,40 +290,6 @@ export async function askQuestion(referralId: string, question: string): Promise
   return done({ message: "Question sent to your doctor" });
 }
 
-export async function createShareLink(referralId: string, fields: string[]): Promise<Result> {
-  const who = await actor("patient");
-  if (!who) return fail(SIGNED_OUT);
-  const referral = who.world.referrals.find((r) => r.id === referralId);
-  if (!referral) return fail(MISSING);
-  if (statusOf(referral) !== "to_book") return fail("This referral is already booked.");
-  if (referral.links.length >= 10) return fail("Too many links for this referral. Reset the demo data.");
-
-  // Only one live link per referral: a new one replaces the old.
-  await db().from("share_links").update({ revoked_at: new Date().toISOString() })
-    .eq("demo_id", who.demo).eq("referral_id", referral.id).is("revoked_at", null).is("replied_at", null);
-
-  const token = randomBytes(32).toString("base64url");
-  const { error } = await db().from("share_links").insert({
-    demo_id: who.demo, referral_id: referral.id, token_hash: hashToken(token), approved_fields: cleanFields(fields),
-    expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
-  });
-  if (error) return fail(SAVE_FAILED);
-  await record(who.demo, { referralId: referral.id }, `${who.user.name} made a secure link for an outside doctor.`);
-  return done({ message: "Secure link created", token });
-}
-
-export async function revokeShareLink(linkId: string): Promise<Result> {
-  const who = await actor("patient");
-  if (!who) return fail(SIGNED_OUT);
-  const referral = who.world.referrals.find((r) => r.links.some((l) => l.id === linkId));
-  if (!referral) return fail(MISSING);
-  const { error } = await db().from("share_links").update({ revoked_at: new Date().toISOString() })
-    .eq("demo_id", who.demo).eq("id", linkId).is("revoked_at", null);
-  if (error) return fail(SAVE_FAILED);
-  await record(who.demo, { referralId: referral.id }, `${who.user.name} turned the secure link off.`);
-  return done({ message: "Link revoked" });
-}
-
 // --- Patient or doctor ---
 
 export async function cancelVisit(appointmentId: string, reason: string): Promise<Result> {
@@ -322,57 +301,44 @@ export async function cancelVisit(appointmentId: string, reason: string): Promis
   if (!visit || visit.seenAt) return fail("This visit can't be cancelled.");
   const why = text(reason, 300);
   if (user.role === "doctor" && !why) return fail("Give the patient a reason, up to 300 characters.");
-  return removeVisit(who, visit, why, "cancelled");
-}
 
-/** Cancelled and declined visits are removed, which frees the time and ends the doctor's access. */
-async function removeVisit(
-  who: NonNullable<Awaited<ReturnType<typeof actor>>>,
-  visit: Appointment,
-  why: string | null,
-  verb: "cancelled" | "declined",
-): Promise<Result> {
-  let query = db().from("appointments").delete().eq("demo_id", who.demo).eq("id", visit.id).is("seen_at", null);
-  if (verb === "declined") query = query.is("confirmed_at", null);
-  const { data, error } = await query.select("id");
-  if (error || !data?.length) return fail("This visit has changed. Check its status.");
+  // Removing the visit frees the time and ends the doctor's access; anything paid is refunded in the same step.
+  const { data: refunded, error } = await db().rpc("cancel_visit", { p_demo: who.demo, p_visit: visit.id });
+  if (error || refunded === null) return fail("This visit has changed. Check its status.");
 
   const referral = [...who.world.referrals, ...who.world.received].find((r) => r.id === visit.referralId);
   const doctor = who.world.doctor(visit.doctorId);
-  const byPatient = who.user.role === "patient";
-  const line = `${who.user.name} ${verb} the visit on ${when(visit.startsAt)}.${why ? ` Reason: ${why}` : ""}`;
-  const tell = [byPatient ? visit.doctorId : visit.patientId, referral?.referrerId];
+  const byPatient = user.role === "patient";
+  const refund = refunded > 0 ? ` ${peso(refunded)} demo payment refunded.` : "";
+  const line = `${user.name} cancelled the visit on ${when(visit.startsAt)}.${why ? ` Reason: ${why}` : ""}${refund}`;
   const next = byPatient || referral ? "" : ` Book again with ${doctor?.name ?? "a doctor"} or someone else from your home screen.`;
-  await record(who.demo, { referralId: visit.referralId, appointmentId: visit.id }, line, tell, line + next);
+  await record(who.demo, { referralId: visit.referralId, appointmentId: visit.id }, line,
+    // A refunded patient gets it in their inbox too, since the visit itself is gone.
+    [byPatient ? visit.doctorId : visit.patientId, referral?.referrerId, byPatient && refunded > 0 ? visit.patientId : null], line + next);
   return done({
-    message: verb === "declined" ? "Declined. The patient has been told." : "Visit cancelled",
+    message: refunded > 0 ? "Visit cancelled and refunded" : "Visit cancelled",
     href: byPatient ? (referral ? `/patient/${referral.id}` : "/patient") : "/doctor",
   });
 }
 
 // --- Doctor: visits ---
 
-export async function declineVisit(appointmentId: string, reason: string): Promise<Result> {
+export async function addMeetingLink(appointmentId: string, url: string): Promise<Result> {
   const who = await actor("doctor");
   if (!who) return fail(SIGNED_OUT);
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
-  if (!visit || visit.confirmedAt) return fail("This visit is no longer waiting for an answer.");
-  const why = text(reason, 300);
-  if (!why) return fail("Give the patient a reason, up to 300 characters.");
-  return removeVisit(who, visit, why, "declined");
-}
-
-export async function confirmVisit(appointmentId: string): Promise<Result> {
-  const who = await actor("doctor");
-  if (!who) return fail(SIGNED_OUT);
-  const visit = who.world.appointments.find((a) => a.id === appointmentId);
-  if (!visit) return fail(MISSING);
-  const { data, error } = await db().from("appointments").update({ confirmed_at: new Date().toISOString() })
-    .eq("demo_id", who.demo).eq("id", visit.id).is("confirmed_at", null).select("id");
-  if (error || !data?.length) return fail("This visit is already confirmed.");
+  if (!visit || !visit.isOnline || visit.seenAt) return fail("This visit doesn't need a meeting link.");
+  const value = text(url, 500);
+  // Patients click this, so only a plain secure web address is accepted.
+  const parsed = value && URL.canParse(value) ? new URL(value) : null;
+  if (!parsed || parsed.protocol !== "https:" || parsed.username || parsed.password)
+    return fail("Paste a secure meeting link that starts with https://");
+  const { error } = await db().from("appointments").update({ meeting_url: parsed.href })
+    .eq("demo_id", who.demo).eq("id", visit.id);
+  if (error) return fail(SAVE_FAILED);
   await record(who.demo, { referralId: visit.referralId, appointmentId: visit.id },
-    `${who.user.name} confirmed the visit on ${when(visit.startsAt)}.`, [visit.patientId]);
-  return done({ message: "Visit confirmed" });
+    `${who.user.name} added the meeting link for the online visit on ${when(visit.startsAt)}.`, [visit.patientId]);
+  return done({ message: "Link sent to the patient" });
 }
 
 export async function markSeen(appointmentId: string): Promise<Result> {
@@ -381,8 +347,8 @@ export async function markSeen(appointmentId: string): Promise<Result> {
   const visit = who.world.appointments.find((a) => a.id === appointmentId);
   if (!visit) return fail(MISSING);
   const { data, error } = await db().from("appointments").update({ seen_at: new Date().toISOString() })
-    .eq("demo_id", who.demo).eq("id", visit.id).not("confirmed_at", "is", null).is("seen_at", null).select("id");
-  if (error || !data?.length) return fail("Confirm the visit first. A visit can be marked as seen once.");
+    .eq("demo_id", who.demo).eq("id", visit.id).is("seen_at", null).select("id");
+  if (error || !data?.length) return fail("This visit is already marked as seen.");
   await record(who.demo, { referralId: visit.referralId, appointmentId: visit.id }, `${who.user.name} saw the patient.`);
   return done({ message: "Marked as seen" });
 }
@@ -455,27 +421,4 @@ export async function saveProfile(input: {
     { onConflict: "demo_id,doctor_id" },
   );
   return error ? fail(SAVE_FAILED) : done({ message: "Profile saved" });
-}
-
-// --- Outside doctor (no account) ---
-
-/** Public: the outside doctor has only the link. One reply per link. */
-export async function replyToLink(token: string, name: string, reply: string): Promise<Result> {
-  const who = text(name, 80);
-  const note = text(reply, 1000);
-  if (!who || !note) return fail("Add your name and a reply.");
-  if (typeof token !== "string" || token.length > 100) return fail("This link is not valid.");
-  const { data: row } = await db().from("share_links").select("*").eq("token_hash", hashToken(token)).maybeSingle();
-  if (!row || linkState(toLink(row), new Date()) !== "active") return fail("This link no longer accepts replies.");
-  const { data, error } = await db().from("share_links")
-    .update({ reply_name: who, reply: note, replied_at: new Date().toISOString() })
-    .eq("id", row.id).is("replied_at", null).is("revoked_at", null).select("id");
-  if (error || !data?.length) return fail("This link no longer accepts replies.");
-  const { data: referral } = await db().from("referrals").select("id, patient_id, referrer_id")
-    .eq("id", row.referral_id).maybeSingle();
-  if (referral) {
-    await record(row.demo_id, { referralId: referral.id }, "An outside doctor replied through the secure link.",
-      [referral.referrer_id, referral.patient_id]);
-  }
-  return done({ message: "Reply sent" });
 }

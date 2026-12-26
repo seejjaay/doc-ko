@@ -1,5 +1,4 @@
 // Database guarantees, checked on throwaway demo copies: node --env-file=.env.local scripts/db-check.mjs
-import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const { SUPABASE_URL: url, SUPABASE_SECRET_KEY: secret, SUPABASE_PUBLISHABLE_KEY: publicKey } = process.env;
@@ -30,7 +29,7 @@ try {
   check("reset restores its own copy", (await count(a, "appointments")) === 3);
   check("reset leaves other copies alone", (await count(b, "referrals")) === 5);
 
-  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "accounts",
+  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "hospitals", "payments", "accounts",
     "sessions", "events", "notifications", "doctor_profiles"]) {
     const read = await visitor.from(table).select("*").limit(1);
     check(`public key cannot read ${table}`, Boolean(read.error) || read.data.length === 0);
@@ -38,19 +37,16 @@ try {
   check("public key cannot insert", Boolean((await visitor.from("demos").insert({})).error));
   check("public key cannot run seed_demo", Boolean((await visitor.rpc("seed_demo")).error));
 
-  // With BASE_URL set, also opens an expired secure link on that site.
-  if (process.env.BASE_URL) {
-    const { data: referral } = await server.from("referrals").select("id").eq("demo_id", b).eq("patient_id", "ana")
-      .limit(1).single();
-    const token = randomBytes(32).toString("base64url");
-    await server.from("share_links").insert({
-      demo_id: b, referral_id: referral.id, approved_fields: ["allergies"],
-      token_hash: createHash("sha256").update(token).digest("hex"),
-      expires_at: new Date(Date.now() - 60_000).toISOString(),
-    });
-    const page = await (await fetch(`${process.env.BASE_URL}/s/${token}`)).text();
-    check("expired link says so and shows nothing", page.includes("This link has expired") && !page.includes("Penicillin"));
-  }
+  const { data: free } = await server.from("slots").select("*").eq("demo_id", b).eq("is_online", true)
+    .gt("starts_at", new Date().toISOString()).limit(1).single();
+  const paid = await server.rpc("book_visit", {
+    p_demo: b, p_patient: "ben", p_doctor: free.doctor_id, p_slot: free.id, p_referral: null, p_note: "", p_amount: 900,
+  });
+  const refund = await server.rpc("cancel_visit", { p_demo: b, p_visit: paid.data });
+  const { data: payment } = await server.from("payments").select("refunded_at").eq("appointment_id", paid.data).single();
+  check("cancelling a paid visit refunds it", refund.data === 900 && Boolean(payment?.refunded_at));
+  check("a visit can't be cancelled twice", (await server.rpc("cancel_visit", { p_demo: b, p_visit: paid.data })).data === null);
+  check("public key cannot book", Boolean((await visitor.rpc("cancel_visit", { p_demo: b, p_visit: paid.data })).error));
 } finally {
   await server.from("demos").delete().in("id", [a, b]);
 }

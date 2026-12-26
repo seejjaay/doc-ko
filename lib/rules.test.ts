@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  canRefer, checkInDue, cleanFields, isOffHours, isOutside, linkState, openSlots, optionsFor, pickApproved, scheduleSummary, statusOf,
-  suggest,
+  canRefer, checkInDue, filterDoctors, isOffHours, NO_FILTER, openSlots, optionsFor, scheduleSummary, sharedWith, statusOf, suggest,
 } from "./rules";
-import type { Appointment, Doctor, Patient, ShareLink, Slot } from "./types";
+import type { Appointment, Doctor, Patient, Slot } from "./types";
 
 const now = new Date("2026-12-26T06:00:00Z");
 
 const doctor = (id: string, feePhp: number, distanceKm: number): Doctor => ({
-  id, name: id, specialty: "Cardiology", area: "x", distanceKm, feePhp,
+  id, name: id, specialty: "Cardiology", hospital: "h", area: "x", distanceKm, feePhp,
   offersOnline: false,
 });
 const slot = (id: string, doctorId: string, startsAt: string, isOnline = false): Slot => ({
@@ -23,43 +22,48 @@ const slots = [
 ];
 const options = (online: boolean) => optionsFor("Cardiology", doctors, openSlots(slots, new Set(), now, online));
 const visit = (patch: Partial<Appointment> = {}) =>
-  ({ confirmedAt: null, seenAt: null, note: null, ...patch }) as Appointment;
-const link = (patch: Partial<ShareLink> = {}) =>
-  ({ repliedAt: null, revokedAt: null, expiresAt: "2027-01-02T00:00:00Z", ...patch }) as ShareLink;
+  ({ seenAt: null, note: null, ...patch }) as Appointment;
 
 describe("status", () => {
-  it("moves To book > Booked > Confirmed > Seen > Note returned", () => {
-    expect(statusOf({ appointment: null, links: [] })).toBe("to_book");
-    expect(statusOf({ appointment: visit(), links: [] })).toBe("booked");
-    expect(statusOf({ appointment: visit({ confirmedAt: "x" }), links: [] })).toBe("confirmed");
-    expect(statusOf({ appointment: visit({ seenAt: "x" }), links: [] })).toBe("seen");
-    expect(statusOf({ appointment: visit({ seenAt: "x", note: "ok" }), links: [] })).toBe("note_returned");
-  });
-  it("stays To book with an outside link until that doctor replies", () => {
-    const open = { appointment: null, links: [link()] };
-    expect([statusOf(open), isOutside(open, now)]).toEqual(["to_book", true]);
-    expect(statusOf({ appointment: null, links: [link({ repliedAt: "x" })] })).toBe("note_returned");
+  it("moves To book > Booked > Seen > Note returned", () => {
+    expect(statusOf({ appointment: null })).toBe("to_book");
+    expect(statusOf({ appointment: visit() })).toBe("booked");
+    expect(statusOf({ appointment: visit({ seenAt: "x" }) })).toBe("seen");
+    expect(statusOf({ appointment: visit({ seenAt: "x", note: "ok" }) })).toBe("note_returned");
   });
 });
 
-describe("secure link", () => {
-  it("expires and can be revoked", () => {
-    expect(linkState(link(), now)).toBe("active");
-    expect(linkState(link({ expiresAt: "2026-12-25T00:00:00Z" }), now)).toBe("expired");
-    expect(linkState(link({ revokedAt: "x" }), now)).toBe("revoked");
+describe("what a receiving doctor sees", () => {
+  it("is the reason and the note that were sent", () => {
+    const sent = visit({ referralId: "r", approvedFields: ["reason", "note"], visitReason: "my note" });
+    expect(sharedWith(sent, "the reason")).toEqual({ reason: "the reason", note: "my note" });
+  });
+  it("keeps text hidden that a patient chose not to share on an older visit", () => {
+    const old = visit({ referralId: null, approvedFields: [], visitReason: "private" });
+    expect(sharedWith(old, undefined).note).toBeNull();
+    const unticked = visit({ referralId: "r", approvedFields: ["allergies"], visitReason: "" });
+    expect(sharedWith(unticked, "the reason").reason).toBeNull();
   });
 });
 
-describe("approved information", () => {
-  const values = { reason: "R", history: "H", medications: "M", allergies: "A" };
-  it("leaves out everything not approved", () => {
-    const shown = pickApproved(["reason", "allergies"], values);
-    expect(shown.map((s) => s.value)).toEqual(["R", "A"]);
-    expect(JSON.stringify(shown)).not.toContain('"H"');
+describe("doctor search", () => {
+  const list = [
+    { doctor: { ...doctor("a", 900, 8), name: "Dr. Mina", hospital: "Mayari Bay Medical Center" }, slots: [slot("o", "a", "x", true)] },
+    { doctor: { ...doctor("b", 1800, 3), name: "Dr. Paolo", hospital: "Sinaglaya Community Hospital" }, slots: [slot("c", "b", "x")] },
+  ];
+  const ids = (patch: Partial<typeof NO_FILTER>, focus?: Record<string, string>) =>
+    filterDoctors(list, { ...NO_FILTER, ...patch }, focus).map((o) => o.doctor.id);
+  it("matches name, hospital and what they treat", () => {
+    expect(ids({ query: "mina" })).toEqual(["a"]);
+    expect(ids({ query: "sinaglaya hospital" })).toEqual(["b"]);
+    expect(ids({ query: "knee" }, { b: "Knee pain" })).toEqual(["b"]);
+    expect(ids({ query: "nobody" })).toEqual([]);
   });
-  it("ignores unknown and repeated field names from the browser", () => {
-    expect(cleanFields(["history", "history", "password", 3])).toEqual(["history"]);
-    expect(cleanFields("history")).toEqual([]);
+  it("filters by hospital, fee and visit type", () => {
+    expect(ids({ maxFee: 1000 })).toEqual(["a"]);
+    expect(ids({ mode: "online" })).toEqual(["a"]);
+    expect(ids({ mode: "clinic" })).toEqual(["b"]);
+    expect(ids({ hospital: "Mayari Bay Medical Center" })).toEqual(["a"]);
   });
 });
 

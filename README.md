@@ -11,16 +11,19 @@ track of the information. If something gets in the way, the visit may never happ
 
 ## The solution
 
-Patients search for a doctor, read their profile and book. When a doctor refers a patient to another doctor, the
-patient books the recommended one or another by schedule and estimated cost, approves what gets shared, and the new
-doctor sends a note back to the one who referred.
+Patients search by doctor, specialty, hospital or concern, filter the results, read a profile and book. When a doctor
+refers a patient to another doctor, the patient books the recommended one or another, sees exactly what will be sent
+(the referrer's reason, plus an optional note), and the new doctor sends a note back to the one who referred.
 
-Referrals move through **To book > Booked > Confirmed > Seen > Note returned**.
+Referrals move through **To book > Booked > Seen > Note returned**.
 
-- The doctor **confirms** a booking, or declines it with a reason.
-- The patient can **change the time** (same doctor, confirmed again) or **cancel**. So can the doctor, with a reason.
-- Patients pick from a **calendar**; doctors see booked and open days on their own.
-- Doctors **set their own open times** and **write their own profile**, which they can hide.
+- A booking is **confirmed at once**, because doctors set their own open times and a time can't be booked twice.
+- **Online visits are paid while booking** (simulated). The doctor then sends the meeting link. In-person visits are
+  paid at the clinic.
+- The patient can **change the time** (same doctor, same kind of visit) or **cancel**, and so can the doctor, with a
+  reason. A paid visit that is cancelled is refunded.
+- Doctors **set their own open times** and **write their own profile**, which they can hide. Patients pick from a
+  **calendar**.
 - A doctor can refer only their own patients: ones they have seen, or whose family doctor they are.
 - Everyone has an **inbox**, and each referral shows its **history**.
 
@@ -35,8 +38,8 @@ When a referral stays unbooked, Doc-Ko asks **"What's stopping you?"** and offer
 
 These are simple rules, not AI. Doc-Ko gives no medical advice or diagnosis.
 
-Patients can also book without a referral, or take a referral to a doctor outside the network with a secure link.
-The outside doctor replies without an account, and the patient arranges the visit.
+Patients can also book without a referral. To see a doctor outside the network, they print a **referral letter** and
+tap **I'm seeing someone outside**, so the referring doctor knows.
 
 **Sustainability:** clinics subscribe for hosting, setup and support. Patients use it for free.
 
@@ -56,11 +59,11 @@ story. One browser holds one sign-in; use a second device to watch two roles at 
 ## Try the story in two minutes
 
 1. As **Ana**, book a visit with Dr. Elmira Tansay.
-2. Switch to **Dr. Tansay**, confirm it, mark it as seen and press **Refer to another doctor** (cardiology,
+2. Switch to **Dr. Tansay**, mark it as seen and press **Refer to another doctor** (cardiology,
    recommending Dr. Paolo Serravilla).
 3. Switch to **Ana**, open the referral, press **Demo: skip ahead 3 days**, then **Too expensive**.
-4. Pick a time with Dr. Mina Lacsaron and tick what to share.
-5. Switch to **Dr. Lacsaron**. Only what you ticked is there. Confirm, mark as seen and send a note.
+4. Pick a time with Dr. Mina Lacsaron and review what will be sent.
+5. Switch to **Dr. Lacsaron**. Only the reason and your note are there. Mark as seen and send a note.
 6. Switch back to **Dr. Tansay** and open the note from the inbox.
 
 Short on time? Ana already has a cardiology referral waiting. **Reset demo data** (in Account) starts over.
@@ -72,15 +75,17 @@ Short on time? Ana already has a cardiology referral waiting. **Reset demo data*
 - The browser never talks to the database. Row-level security is on for every table, with no public access.
 - Passwords are stored as scrypt hashes. Sessions are random tokens in httpOnly cookies, stored only as hashes.
 - Every page and action checks who is signed in and only loads that person's records.
-- A doctor receiving a patient sees a page built on the server from approved fields only, so unapproved details are
-  never sent, and cannot open the referring doctor's page. A declined or cancelled visit removes their access.
-- Secure links use a random 32-byte token, stored only as a hash. They expire in 7 days, can be revoked, accept one
-  reply and ask search engines not to index them.
+- A doctor receiving a patient sees a page built on the server from what was sent: the reason and the patient's note.
+  Health records are never sent, and the receiving doctor cannot open the referring doctor's page. A cancelled visit
+  removes their access.
+- Meeting links must be `https` addresses, and patients see which site a link opens before pressing it.
+- **Payments are simulated.** No card or e-wallet details are asked for and no money moves. A real version would use a
+  licensed payment provider, so Doc-Ko never holds money.
 - Each visitor gets a private copy of the sample data. Copies older than 14 days are removed.
 - **This is demo sign-in, not production identity.** The accounts and their password are public. A real deployment
   would need its own accounts, rate limiting, consent records and an audit trail.
 
-Out of scope for this prototype: payments, chat, video calls, sign-up and real integrations.
+Out of scope for this prototype: real payments, built-in video calls, sign-up and real integrations.
 
 ## Built with
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { card, fitsWidth, startAs, switchTo, tab, toast } from "./helpers";
 
-test("core flow: refer, book, share, confirm, note returned", async ({ page }) => {
+test("core flow: refer, book, review, note returned", async ({ page }) => {
   await startAs(page, "Dr. Elmira Tansay");
   await tab(page, "Referrals").click();
   await fitsWidth(page);
@@ -24,26 +24,24 @@ test("core flow: refer, book, share, confirm, note returned", async ({ page }) =
   await fitsWidth(page);
   await page.getByRole("button", { name: "See times for Dr. Paolo Serravilla" }).click();
   await page.getByRole("list", { name: "Open times for Dr. Paolo Serravilla" }).getByRole("button").first().click();
-  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
-  await page.getByRole("checkbox", { name: /Reason for the visit/ }).check();
-  await page.getByRole("checkbox", { name: /Allergies/ }).check();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await page.getByLabel("Your note (optional)").fill("Test patient note: it happens at night.");
   await fitsWidth(page);
-  await page.getByRole("button", { name: "Book and share 2 of 4 details" }).click();
-  await toast(page, "Sent to Dr. Paolo Serravilla to confirm");
+  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await toast(page, "Booked with Dr. Paolo Serravilla");
   await expect(page.locator(".chip-booked")).toBeVisible();
 
   await switchTo(page, "Dr. Paolo Serravilla");
-  await expect(page.getByRole("heading", { name: "To confirm" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upcoming" })).toBeVisible();
   await card(page, "Ana Delmoro").click();
-  await expect(page.getByText("Penicillin")).toBeVisible();
+  await expect(page.getByText("Test patient note: it happens at night.")).toBeVisible();
   await fitsWidth(page);
-  // Unapproved details must be absent from the response itself, not just hidden.
+  // Health records must be absent from the response itself, not just hidden.
   const raw = await (await page.request.get(page.url())).text();
-  expect(raw).toContain("Penicillin");
+  expect(raw).toContain("Test referral: skipped beats");
+  expect(raw).not.toContain("Penicillin");
   expect(raw).not.toContain("Cetirizine");
   expect(raw).not.toContain("Asthma as a child");
-  await page.getByRole("button", { name: "Confirm visit" }).click();
-  await toast(page, "Visit confirmed");
   await page.getByRole("button", { name: "Mark as seen" }).click();
   await toast(page, "Marked as seen");
   await page.getByLabel(/Note back to/).fill("Test note: exam done, follow-up in two weeks.");
@@ -69,9 +67,8 @@ test("too expensive: cheaper specialist booked, doctor sees the reason", async (
   const cheaper = page.locator("li.card", { has: page.getByRole("heading", { name: "Dr. Mina Lacsaron" }) });
   await expect(cheaper.getByText("₱900")).toBeVisible();
   await cheaper.getByRole("link", { name: /\d:\d\d/ }).first().click();
-  await page.getByRole("button", { name: "Select all" }).click();
-  await page.getByRole("button", { name: "Book and share 4 of 4 details" }).click();
-  await toast(page, "Sent to Dr. Mina Lacsaron to confirm");
+  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await toast(page, "Booked with Dr. Mina Lacsaron");
   await expect(page.locator(".chip-booked")).toBeVisible();
 
   await switchTo(page, "Dr. Elmira Tansay");
@@ -79,7 +76,7 @@ test("too expensive: cheaper specialist booked, doctor sees the reason", async (
   await card(page, "Ana Delmoro", "Cardiology").click();
   await expect(page.getByRole("heading", { name: "What was in the way" })).toBeVisible();
   await expect(page.getByText("Too expensive", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Waiting for confirmation from Dr. Mina Lacsaron" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Booked with Dr. Mina Lacsaron" })).toBeVisible();
   await fitsWidth(page);
 });
 

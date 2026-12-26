@@ -1,15 +1,15 @@
 -- Fictional people and places. Nothing here describes a real doctor, patient or clinic.
 -- Safe to run again.
 
-insert into public.doctors (id, name, specialty, role, area, distance_km, fee_php, offers_online, schedule_summary)
+insert into public.doctors (id, name, specialty, role, area, distance_km, fee_php, offers_online, schedule_summary, hospital_id)
 values
-  ('tansay', 'Dr. Elmira Tansay', 'Family medicine', 'referrer', 'Tala Ridge', 1.0, 600, false, 'Weekdays'),
-  ('serravilla', 'Dr. Paolo Serravilla', 'Cardiology', 'specialist', 'Tala Ridge', 3.0, 1800, false, 'Weekday mornings'),
-  ('lacsaron', 'Dr. Mina Lacsaron', 'Cardiology', 'specialist', 'Mayari Bay', 8.0, 900, true, 'Mon, Wed and Fri evenings, Saturday mornings'),
-  ('valdemor', 'Dr. Iris Valdemor', 'Dermatology', 'specialist', 'Amihan Point', 2.0, 1500, false, 'Weekday mornings, Tue and Thu afternoons'),
-  ('abrantina', 'Dr. Noel Abrantina', 'Dermatology', 'specialist', 'Habagat Crossing', 11.0, 700, true, 'Tue and Thu afternoons online, Saturdays'),
-  ('magbalon', 'Dr. Tess Magbalon', 'Orthopedics', 'specialist', 'Perlas Walk', 5.0, 2000, false, 'Weekday afternoons'),
-  ('almonria', 'Dr. Rico Almonria', 'Orthopedics', 'specialist', 'Bituin Flats', 9.0, 1100, false, 'Weekends')
+  ('tansay', 'Dr. Elmira Tansay', 'Family medicine', 'referrer', 'Tala Ridge', 1.0, 600, false, 'Weekdays', 'sinaglaya'),
+  ('serravilla', 'Dr. Paolo Serravilla', 'Cardiology', 'specialist', 'Tala Ridge', 3.0, 1800, false, 'Weekday mornings', 'sinaglaya'),
+  ('lacsaron', 'Dr. Mina Lacsaron', 'Cardiology', 'specialist', 'Mayari Bay', 8.0, 900, true, 'Mon, Wed and Fri evenings, Saturday mornings', 'mayari'),
+  ('valdemor', 'Dr. Iris Valdemor', 'Dermatology', 'specialist', 'Amihan Point', 2.0, 1500, false, 'Weekday mornings, Tue and Thu afternoons', 'sinaglaya'),
+  ('abrantina', 'Dr. Noel Abrantina', 'Dermatology', 'specialist', 'Habagat Crossing', 11.0, 700, true, 'Tue and Thu afternoons online, Saturdays', 'habagat'),
+  ('magbalon', 'Dr. Tess Magbalon', 'Orthopedics', 'specialist', 'Perlas Walk', 5.0, 2000, false, 'Weekday afternoons', 'luntianbay'),
+  ('almonria', 'Dr. Rico Almonria', 'Orthopedics', 'specialist', 'Bituin Flats', 9.0, 1100, false, 'Weekends', 'mayari')
 on conflict (id) do update set
   name = excluded.name,
   specialty = excluded.specialty,
@@ -18,7 +18,8 @@ on conflict (id) do update set
   distance_km = excluded.distance_km,
   fee_php = excluded.fee_php,
   offers_online = excluded.offers_online,
-  schedule_summary = excluded.schedule_summary;
+  schedule_summary = excluded.schedule_summary,
+  hospital_id = excluded.hospital_id;
 
 insert into public.patients (id, name, age, area, history, medications, allergies, family_doctor_id)
 values

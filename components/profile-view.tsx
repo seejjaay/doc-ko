@@ -31,7 +31,7 @@ export function ProfileView({ doctor, profile, open }: { doctor: Doctor; profile
 
       <dl className="card rows">
         <div><dt>Estimated fee</dt><dd className="font-extrabold">{peso(doctor.feePhp)}</dd></div>
-        <div><dt>Location</dt><dd>{doctor.area}, {km(doctor.distanceKm)} away</dd></div>
+        <div><dt>Location</dt><dd>{doctor.hospital}<span className="block text-small text-muted">{doctor.area}, {km(doctor.distanceKm)} away</span></dd></div>
         {shown && shown.years > 0 && <div><dt>In practice</dt><dd>{shown.years} years</dd></div>}
         {shown?.languages && <div><dt>Languages</dt><dd>{shown.languages}</dd></div>}
         <div>

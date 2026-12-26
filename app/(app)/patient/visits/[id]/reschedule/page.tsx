@@ -15,14 +15,15 @@ export default async function Reschedule({ params }: PageProps<"/patient/visits/
   if (visit.seenAt) redirect(back);
   const doctor = world.doctor(visit.doctorId)!;
   const referral = world.referrals.find((r) => r.id === visit.referralId);
-  const slots = world.open(referral ? referral.onlineAllowed : true).filter((s) => s.doctorId === visit.doctorId);
+  // Same kind of visit only, so what was paid online still fits.
+  const slots = world.open(referral ? referral.onlineAllowed : true).filter((s) => s.doctorId === visit.doctorId && s.isOnline === visit.isOnline);
 
   return (
     <>
       <PageHead
         title="Change time"
         back={{ href: back, label: "your visit" }}
-        sub={`Now ${visitTime(visit.startsAt, visit.isOnline)} with ${doctor.name}. The doctor confirms the new time, and what you shared stays the same.`}
+        sub={`Now ${visitTime(visit.startsAt, visit.isOnline)} with ${doctor.name}. You can move to another ${visit.isOnline ? "online" : "in-person"} time, and what you sent stays the same.`}
       />
       <MoveVisit appointmentId={visit.id} slots={slots} />
     </>

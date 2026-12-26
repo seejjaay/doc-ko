@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckIn } from "@/components/checkin";
-import { OutsideLink } from "@/components/outside-link";
 import { PageHead, Progress, Timeline } from "@/components/ui";
+import { OutsideToggle } from "@/components/visit-actions";
 import { VisitCard } from "@/components/visit-card";
 import { requireUser } from "@/lib/auth";
 import { day, peso } from "@/lib/format";
 import { loadDemo, loadHistory } from "@/lib/queries";
-import { checkInDue, linkState, statusOf, URGENCY_LABEL } from "@/lib/rules";
+import { checkInDue, statusOf, URGENCY_LABEL } from "@/lib/rules";
 
 export const metadata = { title: "Your referral" };
 
@@ -22,11 +22,8 @@ export default async function PatientReferral({ params, searchParams }: PageProp
   const recommended = world.doctor(referral.recommendedDoctorId);
   const visit = referral.appointment;
   const doctor = world.doctor(visit?.doctorId ?? null);
-  const patient = world.patient(user.id)!;
-  const outsideReply = referral.links.find((l) => l.repliedAt);
-  const activeLink = referral.links.find((l) => linkState(l, world.now) === "active");
   const showCheckIn =
-    status === "to_book" && (query.checkin === "1" || !!referral.blocker || checkInDue(referral.createdAt, world.now));
+    status === "to_book" && !referral.outsideAt && (query.checkin === "1" || !!referral.blocker || checkInDue(referral.createdAt, world.now));
 
   return (
     <>
@@ -45,18 +42,18 @@ export default async function PatientReferral({ params, searchParams }: PageProp
 
       {visit && doctor && <VisitCard visit={visit} doctor={doctor} />}
       {visit?.note && doctor && <p className="card mt-6 font-bold">{doctor.name} sent a note back to {referrer.name}.</p>}
-      {!visit && outsideReply && (
-        <p className="card mt-6 font-bold">
-          {outsideReply.replyName} replied through your secure link, and {referrer.name} can read it.
-        </p>
-      )}
-
       {status === "to_book" && (
         <>
-          <Link href={`/patient/${referral.id}/book`} className="btn btn-primary mt-8 w-full">Choose a doctor and time</Link>
-          {showCheckIn ? (
-            <CheckIn demo={world} referral={referral} />
+          {referral.outsideAt ? (
+            <div className="card mt-8">
+              <h2>You&apos;re seeing someone outside</h2>
+              <p className="mt-2">Take your referral letter with you. {referrer.name} has been told.</p>
+            </div>
           ) : (
+            <Link href={`/patient/${referral.id}/book`} className="btn btn-primary mt-8 w-full">Choose a doctor and time</Link>
+          )}
+          {showCheckIn && <CheckIn demo={world} referral={referral} />}
+          {!showCheckIn && !referral.outsideAt && (
             <div className="mt-8 rounded-2xl bg-butter-tint p-5">
               <p className="text-small">
                 Doc-Ko checks in when a referral stays unbooked for three days. For the demo, you don&apos;t have to wait.
@@ -66,11 +63,16 @@ export default async function PatientReferral({ params, searchParams }: PageProp
               </Link>
             </div>
           )}
-          <OutsideLink
-            referralId={referral.id}
-            health={{ reason: referral.reason, history: patient.history, medications: patient.medications, allergies: patient.allergies }}
-            active={activeLink ? { id: activeLink.id, expiresAt: activeLink.expiresAt, approvedFields: activeLink.approvedFields } : null}
-          />
+          <div className="card mt-8">
+            <h3>Seeing a doctor outside the network?</h3>
+            <p className="mt-2 text-small text-muted">
+              Take a referral letter to any doctor. You arrange that visit yourself, and no note comes back through Doc-Ko.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href={`/patient/${referral.id}/letter`} className="btn btn-small">Referral letter</Link>
+              <OutsideToggle referralId={referral.id} outside={Boolean(referral.outsideAt)} />
+            </div>
+          </div>
         </>
       )}
 

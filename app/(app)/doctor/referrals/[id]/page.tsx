@@ -4,7 +4,7 @@ import { PageHead, Progress, Timeline, visitTime } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { day, when } from "@/lib/format";
 import { loadDemo, loadHistory } from "@/lib/queries";
-import { BLOCKER_LABEL, isOutside, statusOf, URGENCY_LABEL } from "@/lib/rules";
+import { BLOCKER_LABEL, statusOf, URGENCY_LABEL } from "@/lib/rules";
 
 export const metadata = { title: "Referral status" };
 
@@ -20,8 +20,7 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
   const visit = referral.appointment;
   const doctor = world.doctor(visit?.doctorId ?? null);
   const blocker = referral.blocker;
-  const outsideReply = referral.links.find((l) => l.repliedAt);
-  const visitHeading = status === "booked" ? "Waiting for confirmation from" : status === "confirmed" ? "Confirmed with" : "Seen by";
+  const visitHeading = status === "booked" ? "Booked with" : "Seen by";
 
   return (
     <>
@@ -35,16 +34,6 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
           <p className="mt-2 text-small text-muted">Received {when(visit.noteAt!)}</p>
         </section>
       )}
-      {!visit && outsideReply && (
-        <section className="card mt-6 !border-sky !bg-sky-tint">
-          <h2>Reply from an outside doctor</h2>
-          <p className="mt-2 whitespace-pre-line">{outsideReply.reply}</p>
-          <p className="mt-2 text-small text-muted">
-            Signed &quot;{outsideReply.replyName}&quot;, {when(outsideReply.repliedAt!)}. Doc-Ko has not checked who sent it.
-          </p>
-        </section>
-      )}
-
       {blocker && (
         <section className={`card mt-6 ${status === "to_book" ? "card-attention" : ""}`}>
           <h2>{status === "to_book" ? "What's stopping them" : "What was in the way"}</h2>
@@ -67,8 +56,8 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
           )}
         </section>
       )}
-      {!visit && !outsideReply && isOutside(referral, world.now) && (
-        <p className="card mt-6">{patient.name} is arranging this with a doctor outside the network.</p>
+      {!visit && referral.outsideAt && (
+        <p className="card mt-6">{patient.name} is seeing a doctor outside the network. No note will come back through Doc-Ko.</p>
       )}
 
       <dl className="card rows mt-6">

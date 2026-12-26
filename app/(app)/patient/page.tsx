@@ -5,7 +5,7 @@ import { AppointmentCard, Chip, Empty } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { day, greeting } from "@/lib/format";
 import { loadDemo } from "@/lib/queries";
-import { BLOCKER_LABEL, isOutside, statusOf } from "@/lib/rules";
+import { BLOCKER_LABEL, statusOf } from "@/lib/rules";
 
 export const metadata = { title: "Home" };
 
@@ -20,7 +20,7 @@ export default async function PatientHome() {
     })),
     ...world.appointments.filter((a) => a.seenAt && !a.referralId).map((a) => ({
       key: a.id, href: `/patient/visits/${a.id}`, title: world.doctor(a.doctorId)!.name,
-      sub: day(a.startsAt), status: statusOf({ appointment: a, links: [] }),
+      sub: day(a.startsAt), status: statusOf({ appointment: a }),
     })),
   ];
 
@@ -37,10 +37,10 @@ export default async function PatientHome() {
       <Form action="/patient/find" role="search" className="relative mt-6 flex gap-2">
         <label className="sr-only" htmlFor="q">Search doctors or specialties</label>
         <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"><Glyph name="search" /></span>
-        <input id="q" name="q" type="search" maxLength={60} placeholder="Search doctors, specialties" className="field !rounded-full !pl-12 shadow-sm" />
-        <button className="btn !min-h-0 aspect-square !rounded-full !px-0 text-primary" style={{ width: "3.4rem" }} aria-label="Search">
+        <input id="q" name="q" type="search" maxLength={60} placeholder="Doctor, specialty, hospital" className="field !rounded-full !pl-12 shadow-sm" />
+        <Link href="/patient/find?filters=1" className="btn !min-h-0 aspect-square !rounded-full !px-0 text-primary" style={{ width: "3.4rem" }} aria-label="Search filters">
           <Glyph name="filter" />
-        </button>
+        </Link>
       </Form>
 
       <section className="hero mt-6">
@@ -65,7 +65,7 @@ export default async function PatientHome() {
                   </span>
                   <span className="mt-1 block text-muted">From {world.doctor(r.referrerId)?.name}, {day(r.createdAt)}</span>
                   {r.blocker && <span className="mt-1 block">In the way: {BLOCKER_LABEL[r.blocker.reason]}</span>}
-                  {isOutside(r, world.now) && <span className="chip mt-2">Outside doctor</span>}
+                  {r.outsideAt && <span className="chip mt-2">Outside doctor</span>}
                 </Link>
               </li>
             ))}
@@ -105,7 +105,7 @@ export default async function PatientHome() {
                   sub={world.doctor(a.doctorId)!.specialty}
                   startsAt={a.startsAt}
                   isOnline={a.isOnline}
-                  status={statusOf({ appointment: a, links: [] })}
+                  status={statusOf({ appointment: a })}
                 />
               </li>
             );

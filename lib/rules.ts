@@ -1,14 +1,13 @@
 import { peso, km } from "./format";
 import type {
-  Appointment, BlockerReason, Doctor, Option, Patient, ShareField, ShareLink, Slot, SortKey, Status, Urgency,
+  Appointment, BlockerReason, Doctor, Option, Patient, Slot, SortKey, Status, Urgency,
 } from "./types";
 
-export const STATUSES: Status[] = ["to_book", "booked", "confirmed", "seen", "note_returned"];
+export const STATUSES: Status[] = ["to_book", "booked", "seen", "note_returned"];
 
 export const STATUS_LABEL: Record<Status, string> = {
   to_book: "To book",
   booked: "Booked",
-  confirmed: "Confirmed",
   seen: "Seen",
   note_returned: "Note returned",
 };
@@ -31,43 +30,45 @@ export const BLOCKER_LABEL = Object.fromEntries(BLOCKERS.map((b) => [b.id, b.lab
   string
 >;
 
-export const SHARE_FIELDS: { id: ShareField; label: string }[] = [
-  { id: "reason", label: "Reason for the visit" },
-  { id: "history", label: "Health history" },
-  { id: "medications", label: "Current medicines" },
-  { id: "allergies", label: "Allergies" },
-];
-
-/** Keeps only known field names, once each. Used on everything a browser sends. */
-export function cleanFields(input: unknown): ShareField[] {
-  if (!Array.isArray(input)) return [];
-  return SHARE_FIELDS.map((f) => f.id).filter((id) => input.includes(id));
-}
-
-/** The only way health details reach a doctor: anything not approved is left out entirely. */
-export function pickApproved(
-  approved: ShareField[],
-  values: Record<ShareField, string>,
-): { id: ShareField; label: string; value: string }[] {
-  return SHARE_FIELDS.filter((f) => approved.includes(f.id)).map((f) => ({ ...f, value: values[f.id] }));
-}
-
-export function linkState(link: ShareLink, now: Date): "replied" | "revoked" | "expired" | "active" {
-  if (link.repliedAt) return "replied";
-  if (link.revokedAt) return "revoked";
-  if (new Date(link.expiresAt) <= now) return "expired";
-  return "active";
-}
-
-export function statusOf(referral: { appointment: Appointment | null; links: ShareLink[] }): Status {
+export function statusOf(referral: { appointment: Appointment | null }): Status {
   const visit = referral.appointment;
-  if (visit) return visit.note ? "note_returned" : visit.seenAt ? "seen" : visit.confirmedAt ? "confirmed" : "booked";
-  return referral.links.some((l) => l.repliedAt) ? "note_returned" : "to_book";
+  if (!visit) return "to_book";
+  return visit.note ? "note_returned" : visit.seenAt ? "seen" : "booked";
 }
 
-/** True while the patient is arranging the visit with a doctor outside the network. */
-export function isOutside(referral: { appointment: Appointment | null; links: ShareLink[] }, now: Date) {
-  return !referral.appointment && referral.links.some((l) => ["active", "replied"].includes(linkState(l, now)));
+/** What a receiving doctor sees from the patient's side: the referrer's reason and the patient's note. */
+export function sharedWith(visit: Appointment, reason: string | undefined) {
+  const has = (field: string) => visit.approvedFields.includes(field);
+  return {
+    reason: reason && has("reason") ? reason : null,
+    // Older direct bookings recorded consent for their text as "reason".
+    note: visit.visitReason && (has("note") || (!visit.referralId && has("reason"))) ? visit.visitReason : null,
+  };
+}
+
+export type DoctorFilter = {
+  query: string;
+  specialty: string;
+  hospital: string;
+  mode: "" | "online" | "clinic";
+  maxFee: number | null;
+};
+
+export const NO_FILTER: DoctorFilter = { query: "", specialty: "", hospital: "", mode: "", maxFee: null };
+
+/** Every word typed must appear in the doctor's name, specialty, hospital or what they treat. */
+export function filterDoctors(options: Option[], filter: DoctorFilter, focus: Record<string, string> = {}): Option[] {
+  const words = filter.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return options.filter(({ doctor, slots }) => {
+    const text = [doctor.name, doctor.specialty, doctor.hospital, doctor.area, focus[doctor.id] ?? ""].join(" ").toLowerCase();
+    return (
+      words.every((w) => text.includes(w)) &&
+      (!filter.specialty || doctor.specialty === filter.specialty) &&
+      (!filter.hospital || doctor.hospital === filter.hospital) &&
+      (filter.maxFee === null || doctor.feePhp <= filter.maxFee) &&
+      (!filter.mode || slots.some((s) => s.isOnline === (filter.mode === "online")))
+    );
+  });
 }
 
 export const CHECK_IN_AFTER_DAYS = 3;

@@ -66,7 +66,8 @@ export function DoctorFacts({ doctor, schedule, recommendedBy, profileHref }: {
         </p>
       </div>
       {recommendedBy && <p className="chip mt-1">Recommended by {recommendedBy}</p>}
-      <p className="mt-2 text-small text-muted">{km(doctor.distanceKm)} away in {doctor.area}</p>
+      <p className="mt-2 text-small text-muted">{doctor.hospital}</p>
+      <p className="text-small text-muted">{km(doctor.distanceKm)} away in {doctor.area}</p>
       <p className="text-small text-muted">{schedule}</p>
       <Link href={profileHref} className="mt-2 inline-block text-small font-bold text-primary underline">
         View profile<span className="sr-only"> of {doctor.name}</span>

@@ -3,25 +3,29 @@
 import { useEffect, useRef, useState } from "react";
 import { bookAppointment } from "@/app/actions";
 import { peso, when } from "@/lib/format";
-import { SHARE_FIELDS, sortOptions } from "@/lib/rules";
-import type { Option, ShareField, SortKey } from "@/lib/types";
+import { filterDoctors, NO_FILTER, sortOptions, type DoctorFilter } from "@/lib/rules";
+import type { Option, SortKey } from "@/lib/types";
 import { useAction } from "./actions-ui";
-import { ShareChecklist } from "./share-checklist";
+import { DoctorFilters } from "./doctor-filters";
 import { TimePicker } from "./time-picker";
 import { DoctorFacts, visitTime } from "./ui";
 
-const STEPS = ["Doctor", "Time", "Share"];
+const STEPS = ["Doctor", "Time", "Review"];
 
-/** Three short steps: who, when, then what they may see. */
+/** Three short steps: who, when, then a look at what will be sent. */
 export function BookingPicker(props: {
   referralId: string | null;
   options: Option[];
   schedules: Record<string, string>;
+  focus: Record<string, string>;
   recommendedId: string | null;
+  /** The referring doctor and their reason, for a referral. */
   recommendedBy?: string;
-  health: Record<ShareField, string>;
+  reason?: string;
   initialSlotId: string | null;
   initialDoctorId?: string;
+  initialFilter?: Partial<DoctorFilter>;
+  filtersOpen?: boolean;
 }) {
   const { referralId, options, recommendedId, schedules } = props;
   const initial = options.find((o) => o.slots.some((s) => s.id === props.initialSlotId));
@@ -29,14 +33,15 @@ export function BookingPicker(props: {
   const [doctorId, setDoctorId] = useState((initial ?? asked)?.doctor.id ?? null);
   const [slotId, setSlotId] = useState(initial ? props.initialSlotId : null);
   const [sort, setSort] = useState<SortKey>(recommendedId ? "recommended" : "cost");
-  const [fields, setFields] = useState<ShareField[]>([]);
-  const [visitReason, setVisitReason] = useState("");
+  const [filter, setFilter] = useState<DoctorFilter>({ ...NO_FILTER, ...props.initialFilter });
+  const [note, setNote] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const { run, pending } = useAction();
 
   const chosen = options.find((o) => o.doctor.id === doctorId);
   const slot = chosen?.slots.find((s) => s.id === slotId);
   const step = slot ? 2 : chosen ? 1 : 0;
+  const shown = filterDoctors(options, filter, props.focus);
 
   // Each new step starts at the top, with focus on its heading.
   const mounted = useRef(false);
@@ -64,7 +69,15 @@ export function BookingPicker(props: {
 
       {step === 0 && (
         <section>
-          <h2 ref={heading} tabIndex={-1}>Choose a doctor</h2>
+          <h2 ref={heading} tabIndex={-1} className="mb-4">Choose a doctor</h2>
+          <DoctorFilters
+            options={options}
+            value={filter}
+            onChange={setFilter}
+            count={shown.length}
+            fixedSpecialty={Boolean(referralId)}
+            startOpen={props.filtersOpen}
+          />
           <label className="label mt-4" htmlFor="sort">Sort by</label>
           <select id="sort" className="field" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
             {recommendedId && <option value="recommended">Recommended first</option>}
@@ -73,7 +86,7 @@ export function BookingPicker(props: {
             <option value="distance">Closest</option>
           </select>
           <ul className="mt-5 grid gap-4">
-            {sortOptions(options, sort, recommendedId).map(({ doctor, slots }) => (
+            {sortOptions(shown, sort, recommendedId).map(({ doctor, slots }) => (
               <li key={doctor.id} className="card">
                 <DoctorFacts
                   doctor={doctor}
@@ -115,27 +128,48 @@ export function BookingPicker(props: {
       {step === 2 && chosen && slot && (
         <section>
           <button type="button" className="btn btn-small" onClick={() => setSlotId(null)}>Change time</button>
-          <h2 ref={heading} tabIndex={-1} className="mt-5">Choose what {chosen.doctor.name} can see</h2>
-          <p className="mt-2 text-muted">{visitTime(slot.startsAt, slot.isOnline)}. Estimated fee {peso(chosen.doctor.feePhp)}.</p>
-          {!referralId && (
-            <div className="mt-5">
-              <label className="label" htmlFor="visit-reason">What is the visit for? (optional)</label>
-              <textarea id="visit-reason" className="field" rows={2} maxLength={500} value={visitReason} onChange={(e) => setVisitReason(e.target.value)} />
+          <h2 ref={heading} tabIndex={-1} className="mt-5">Review your visit</h2>
+          <dl className="card rows mt-4">
+            <div><dt>Doctor</dt><dd className="font-bold">{chosen.doctor.name}</dd></div>
+            <div><dt>When</dt><dd>{visitTime(slot.startsAt, slot.isOnline)}</dd></div>
+            <div><dt>Where</dt><dd>{slot.isOnline ? "Online. The doctor sends you the meeting link." : `${chosen.doctor.hospital}, ${chosen.doctor.area}`}</dd></div>
+            <div>
+              <dt>{slot.isOnline ? "Fee, paid now" : "Estimated fee, paid at the clinic"}</dt>
+              <dd className="font-bold">{peso(chosen.doctor.feePhp)}</dd>
             </div>
+          </dl>
+
+          <h3 className="mt-6">What {chosen.doctor.name} will see</h3>
+          {props.reason && (
+            <dl className="card rows mt-3">
+              <div><dt>Reason for the visit, from {props.recommendedBy}</dt><dd>{props.reason}</dd></div>
+            </dl>
           )}
-          <ShareChecklist
-            values={referralId ? props.health : { ...props.health, reason: visitReason.trim() || "Nothing written yet." }}
-            selected={fields}
-            onChange={setFields}
-          />
+          <div className="mt-4">
+            <label className="label" htmlFor="visit-note">Your note (optional)</label>
+            <textarea
+              id="visit-note"
+              className="field"
+              rows={3}
+              maxLength={500}
+              placeholder="Anything else? For example, medicines or allergies."
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
           <p className="mt-3 text-small text-muted">Your name and appointment time are always included.</p>
+          {slot.isOnline && (
+            <p className="mt-4 rounded-2xl bg-butter-tint p-4 text-small">
+              Demo payment. No money moves, and no card or e-wallet details are asked for.
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-primary mt-5 w-full"
             disabled={pending}
-            onClick={() => run(() => bookAppointment({ referralId, slotId: slot.id, fields, visitReason }))}
+            onClick={() => run(() => bookAppointment({ referralId, slotId: slot.id, note }))}
           >
-            {pending ? "Booking" : fields.length ? `Book and share ${fields.length} of ${SHARE_FIELDS.length} details` : "Book and share no health details"}
+            {pending ? "Booking" : slot.isOnline ? `Pay ${peso(chosen.doctor.feePhp)} and book` : "Confirm booking"}
           </button>
         </section>
       )}

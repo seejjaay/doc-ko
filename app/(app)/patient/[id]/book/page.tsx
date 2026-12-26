@@ -13,12 +13,11 @@ export default async function Book({ params, searchParams }: PageProps<"/patient
   const [{ id }, { slot, doctor: wanted }] = await Promise.all([params, searchParams]);
   const world = await loadDemo(demo, user);
   const referral = world.referrals.find((r) => r.id === id) ?? redirect("/patient");
-  const patient = world.patient(user.id)!;
 
   if (statusOf(referral) !== "to_book") {
     return (
       <>
-        <PageHead title={referral.appointment ? "This referral is booked" : "This referral already has a reply"} />
+        <PageHead title="This referral is booked" />
         <Link href={`/patient/${referral.id}`} className="btn btn-primary">See the referral</Link>
       </>
     );
@@ -34,9 +33,10 @@ export default async function Book({ params, searchParams }: PageProps<"/patient
         referralId={referral.id}
         options={options}
         schedules={Object.fromEntries(options.map((o) => [o.doctor.id, scheduleSummary(o.slots)]))}
+        focus={Object.fromEntries(options.map((o) => [o.doctor.id, world.profile(o.doctor.id)?.isPublic ? world.profile(o.doctor.id)!.focus : ""]))}
         recommendedId={referral.recommendedDoctorId}
         recommendedBy={world.doctor(referral.referrerId)!.name}
-        health={{ reason: referral.reason, history: patient.history, medications: patient.medications, allergies: patient.allergies }}
+        reason={referral.reason}
         initialSlotId={typeof slot === "string" ? slot : null}
         initialDoctorId={typeof wanted === "string" ? wanted : undefined}
       />

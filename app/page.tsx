@@ -65,10 +65,10 @@ export default async function SignIn() {
         <h2>Try the whole story</h2>
         <ol className="mt-3 list-decimal space-y-1.5 pl-6">
           <li>As Ana, book a visit with Dr. Tansay.</li>
-          <li>As Dr. Tansay, confirm it, mark it as seen and refer Ana to cardiology.</li>
+          <li>As Dr. Tansay, mark it as seen and refer Ana to cardiology.</li>
           <li>As Ana, open the referral, skip ahead three days and choose &quot;Too expensive&quot;.</li>
-          <li>Book a lower-cost doctor and tick what to share.</li>
-          <li>As that doctor, confirm, mark as seen and send a note.</li>
+          <li>Book a lower-cost doctor and review what will be sent.</li>
+          <li>As that doctor, mark the visit as seen and send a note.</li>
           <li>As Dr. Tansay, read the note.</li>
         </ol>
         <p className="mt-3">Short on time? Ana already has a cardiology referral waiting.</p>

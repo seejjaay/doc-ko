@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { cancelVisit, confirmVisit, declineVisit, markSeen, rescheduleVisit, sendNote, type Result } from "@/app/actions";
-import { when } from "@/lib/format";
+import { addMeetingLink, cancelVisit, markOutside, markSeen, rescheduleVisit, sendNote, type Result } from "@/app/actions";
+import { peso, when } from "@/lib/format";
 import type { Slot } from "@/lib/types";
 import { useAction } from "./actions-ui";
 import { TimePicker } from "./time-picker";
@@ -45,37 +45,17 @@ function ReasonDialog({ trigger, title, body, label, required, confirm, action }
   );
 }
 
-export function CancelVisit({ appointmentId, doctor, byPatient }: { appointmentId: string; doctor?: string; byPatient?: boolean }) {
+export function CancelVisit({ appointmentId, doctor, byPatient, paid }: { appointmentId: string; doctor?: string; byPatient?: boolean; paid?: number }) {
   return (
     <ReasonDialog
       trigger="Cancel visit"
       title="Cancel this visit?"
-      body={byPatient ? `The time opens up again and ${doctor} can no longer see what you shared.` : "The patient and the referring doctor are told why."}
+      body={(byPatient ? `The time opens up again and ${doctor} can no longer see what you shared.` : "The patient and the referring doctor are told why.") + (paid ? ` The ${peso(paid)} demo payment is refunded.` : "")}
       label={byPatient ? "Reason (optional)" : "Reason for the patient"}
       required={!byPatient}
       confirm="Cancel visit"
       action={(reason) => cancelVisit(appointmentId, reason)}
     />
-  );
-}
-
-export function ConfirmOrDecline({ appointmentId }: { appointmentId: string }) {
-  const { run, pending } = useAction();
-  return (
-    <div className="flex flex-wrap gap-3">
-      <button type="button" className="btn btn-primary flex-1" disabled={pending} onClick={() => run(() => confirmVisit(appointmentId))}>
-        {pending ? "Saving" : "Confirm visit"}
-      </button>
-      <ReasonDialog
-        trigger="Decline"
-        title="Decline this booking?"
-        body="The patient is told why, and can choose another time or doctor. You lose access to what they shared."
-        label="Reason for the patient"
-        required
-        confirm="Decline booking"
-        action={(reason) => declineVisit(appointmentId, reason)}
-      />
-    </div>
   );
 }
 
@@ -124,5 +104,34 @@ export function MoveVisit({ appointmentId, slots }: { appointmentId: string; slo
         {pending ? "Saving" : still ? `Move to ${when(still.startsAt)}` : "Choose a new time"}
       </button>
     </>
+  );
+}
+
+export function MeetingLinkForm({ appointmentId, current }: { appointmentId: string; current: string | null }) {
+  const [url, setUrl] = useState(current ?? "");
+  const { run, pending } = useAction();
+  return (
+    <form
+      className={`card mb-4 ${current ? "" : "card-attention"}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => addMeetingLink(appointmentId, url));
+      }}
+    >
+      <label className="label" htmlFor="meeting-link">Meeting link for this online visit</label>
+      <input id="meeting-link" type="url" className="field" maxLength={500} placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <button className="btn btn-primary mt-4 w-full" disabled={pending || !url.trim() || url === current}>
+        {pending ? "Sending" : current ? "Update link" : "Send link to patient"}
+      </button>
+    </form>
+  );
+}
+
+export function OutsideToggle({ referralId, outside }: { referralId: string; outside: boolean }) {
+  const { run, pending } = useAction();
+  return (
+    <button type="button" className="btn btn-small" disabled={pending} onClick={() => run(() => markOutside(referralId, !outside))}>
+      {outside ? "Choose a doctor here instead" : "I'm seeing someone outside"}
+    </button>
   );
 }

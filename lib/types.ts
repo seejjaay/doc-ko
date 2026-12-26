@@ -1,8 +1,7 @@
 export type Role = "patient" | "doctor";
-export type Status = "to_book" | "booked" | "confirmed" | "seen" | "note_returned";
+export type Status = "to_book" | "booked" | "seen" | "note_returned";
 export type Urgency = "routine" | "soon" | "urgent";
 export type BlockerReason = "cost" | "schedule" | "distance" | "nervous";
-export type ShareField = "reason" | "history" | "medications" | "allergies";
 export type SortKey = "recommended" | "cost" | "soonest" | "distance";
 
 export type User = { id: string; role: Role; email: string; name: string };
@@ -11,6 +10,7 @@ export type Doctor = {
   id: string;
   name: string;
   specialty: string;
+  hospital: string;
   area: string;
   distanceKm: number;
   feePhp: number;
@@ -48,9 +48,12 @@ export type Appointment = {
   referralId: string | null;
   startsAt: string;
   isOnline: boolean;
-  approvedFields: ShareField[];
+  /** What the receiving doctor may see: "reason", "note". */
+  approvedFields: string[];
+  /** The patient's note. */
   visitReason: string;
-  confirmedAt: string | null;
+  meetingUrl: string | null;
+  payment: { amountPhp: number; refundedAt: string | null } | null;
   seenAt: string | null;
   note: string | null;
   noteAt: string | null;
@@ -58,18 +61,6 @@ export type Appointment = {
 };
 
 export type Blocker = { reason: BlockerReason; question: string | null; answer: string | null };
-
-export type ShareLink = {
-  id: string;
-  referralId: string;
-  approvedFields: ShareField[];
-  expiresAt: string;
-  revokedAt: string | null;
-  replyName: string | null;
-  reply: string | null;
-  repliedAt: string | null;
-  createdAt: string;
-};
 
 export type Referral = {
   id: string;
@@ -83,7 +74,8 @@ export type Referral = {
   createdAt: string;
   appointment: Appointment | null;
   blocker: Blocker | null;
-  links: ShareLink[];
+  /** Set while the patient is seeing a doctor outside the network. */
+  outsideAt: string | null;
 };
 
 export type HistoryEntry = { id: string; referralId: string | null; appointmentId: string | null; message: string; createdAt: string };
