@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkInDue, cleanFields, isOffHours, isOutside, linkState, openSlots, optionsFor, pickApproved, statusOf, suggest,
+  checkInDue, cleanFields, isOffHours, isOutside, linkState, openSlots, optionsFor, pickApproved, scheduleSummary, statusOf,
+  suggest,
 } from "./rules";
 import type { Appointment, Doctor, ShareLink, Slot } from "./types";
 
@@ -8,7 +9,7 @@ const now = new Date("2026-12-26T06:00:00Z");
 
 const doctor = (id: string, feePhp: number, distanceKm: number): Doctor => ({
   id, name: id, specialty: "Cardiology", role: "specialist", area: "x", distanceKm, feePhp,
-  offersOnline: false, scheduleSummary: "",
+  offersOnline: false,
 });
 const slot = (id: string, doctorId: string, startsAt: string, isOnline = false): Slot => ({
   id, doctorId, startsAt, isOnline,
@@ -21,14 +22,16 @@ const slots = [
   slot("old", "cheap", "2026-12-20T01:00:00Z"),
 ];
 const options = (online: boolean) => optionsFor("Cardiology", doctors, openSlots(slots, new Set(), now, online));
-const visit = (patch: Partial<Appointment> = {}) => ({ seenAt: null, note: null, ...patch }) as Appointment;
+const visit = (patch: Partial<Appointment> = {}) =>
+  ({ confirmedAt: null, seenAt: null, note: null, ...patch }) as Appointment;
 const link = (patch: Partial<ShareLink> = {}) =>
   ({ repliedAt: null, revokedAt: null, expiresAt: "2027-01-02T00:00:00Z", ...patch }) as ShareLink;
 
 describe("status", () => {
-  it("moves To book > Booked > Seen > Note returned", () => {
+  it("moves To book > Booked > Confirmed > Seen > Note returned", () => {
     expect(statusOf({ appointment: null, links: [] })).toBe("to_book");
     expect(statusOf({ appointment: visit(), links: [] })).toBe("booked");
+    expect(statusOf({ appointment: visit({ confirmedAt: "x" }), links: [] })).toBe("confirmed");
     expect(statusOf({ appointment: visit({ seenAt: "x" }), links: [] })).toBe("seen");
     expect(statusOf({ appointment: visit({ seenAt: "x", note: "ok" }), links: [] })).toBe("note_returned");
   });
@@ -99,5 +102,14 @@ describe("what's stopping you", () => {
   it("checks in after three days", () => {
     expect(checkInDue("2026-12-23T06:00:00Z", now)).toBe(true);
     expect(checkInDue("2026-12-24T06:00:00Z", now)).toBe(false);
+  });
+});
+
+describe("schedule summary", () => {
+  it("describes the actual open times in Manila", () => {
+    expect(scheduleSummary([slot("a", "x", "2026-12-28T09:30:00Z"), slot("b", "x", "2027-01-02T01:00:00Z")])).toBe(
+      "Mon and Sat, mornings and evenings",
+    );
+    expect(scheduleSummary([])).toBe("No open times");
   });
 });

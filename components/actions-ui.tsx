@@ -1,15 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, startTransition, useCallback, useContext, useEffect, useState, useTransition } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { Result } from "@/app/actions";
 
 type Toast = { id: number; message: string; ok: boolean };
-const ToastContext = createContext<(message: string, ok: boolean) => void>(() => {});
+type Toasts = { show: (message: string, ok: boolean) => void; warnIfSilent: (since: number, message: string) => void };
+const ToastContext = createContext<Toasts>({ show: () => {}, warnIfSilent: () => {} });
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const show = useCallback((message: string, ok: boolean) => setToast({ id: Date.now(), message, ok }), []);
+  // Never replaces a message that arrived after `since`, including one still waiting on a screen update.
+  const warnIfSilent = useCallback(
+    (since: number, message: string) =>
+      setToast((current) => (current && current.id >= since ? current : { id: Date.now(), message, ok: false })),
+    [],
+  );
+  const value = useMemo(() => ({ show, warnIfSilent }), [show, warnIfSilent]);
 
   useEffect(() => {
     if (!toast) return;
@@ -19,11 +27,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   return (
-    <ToastContext.Provider value={show}>
+    <ToastContext.Provider value={value}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-4">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4 lg:bottom-6">
         {toast && (
-          <p key={toast.id} className={`rounded-md px-4 py-3 font-bold text-white shadow-lg ${toast.ok ? "bg-ink" : "bg-stamp"}`}>
+          <p key={toast.id} className={`rounded-2xl px-5 py-3 font-bold text-white shadow-lg ${toast.ok ? "bg-navy" : "bg-danger"}`}>
             {toast.message}
           </p>
         )}
@@ -32,11 +40,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const useToast = () => useContext(ToastContext);
+export const useToast = () => useContext(ToastContext).show;
 
 /** Runs a server action, confirms it on screen and follows the link it returns. */
 export function useAction() {
-  const show = useContext(ToastContext);
+  const { show, warnIfSilent } = useContext(ToastContext);
+  const startedAt = useRef(0);
   const router = useRouter();
   const [pending, start] = useTransition();
 
@@ -44,13 +53,14 @@ export function useAction() {
   useEffect(() => {
     if (!pending) return;
     const timer = setTimeout(
-      () => show("Still working. If nothing changes, reload the page to check whether it saved.", false),
-      10_000,
+      () => warnIfSilent(startedAt.current, "Still working. If nothing changes, reload the page to check whether it saved."),
+      15_000,
     );
     return () => clearTimeout(timer);
-  }, [pending, show]);
+  }, [pending, warnIfSilent]);
 
-  const run = (action: () => Promise<Result>, onOk?: (result: Result) => void) =>
+  const run = (action: () => Promise<Result>, onOk?: (result: Result) => void) => {
+    startedAt.current = Date.now();
     start(async () => {
       try {
         const result = await action();
@@ -65,6 +75,7 @@ export function useAction() {
         show("That didn't save. Check your connection and try again.", false);
       }
     });
+  };
 
   return { run, pending };
 }

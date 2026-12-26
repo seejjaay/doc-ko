@@ -13,6 +13,18 @@ const CLOSED = {
   replied: ["Your reply was sent", "The referring doctor can read it. This link is now closed."],
 } as const;
 
+/** No sign-in and no app navigation: the outside doctor sees this one page. */
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <main id="main" className="mx-auto max-w-2xl px-5 py-8">
+      <p className="mb-8 flex items-center gap-2 text-card font-extrabold">
+        Doc-Ko <span className="chip chip-sample">Sample data</span>
+      </p>
+      {children}
+    </main>
+  );
+}
+
 export default async function SharedReferral({ params }: PageProps<"/s/[token]">) {
   await connection();
   const { token } = await params;
@@ -22,10 +34,10 @@ export default async function SharedReferral({ params }: PageProps<"/s/[token]">
   if (!shared || state !== "active") {
     const [title, text] = CLOSED[state === "active" ? "missing" : state];
     return (
-      <>
+      <Frame>
         <h1>{title}</h1>
         <p className="mt-3">{text}</p>
-      </>
+      </Frame>
     );
   }
 
@@ -39,32 +51,30 @@ export default async function SharedReferral({ params }: PageProps<"/s/[token]">
   const withheld = SHARE_FIELDS.filter((f) => !link.approvedFields.includes(f.id));
 
   return (
-    <>
+    <Frame>
       <h1>A referral shared with you</h1>
       <p className="mt-2 text-lead">
         {patient.name}, referred by {referrer.name} for {referral.specialty.toLowerCase()}.
       </p>
-      <div className="stack copy-specialist mt-4">
-        <div className="slip">
-          <h2>Shared by the patient</h2>
-          {approved.length ? (
-            <dl className="lines mt-2">
-              {approved.map((s) => (
-                <div key={s.id}><dt>{s.label}</dt><dd>{s.value}</dd></div>
-              ))}
-            </dl>
-          ) : (
-            <p className="mt-2">The patient shared no health details.</p>
-          )}
-          {withheld.length > 0 && (
-            <p className="mt-3 text-small">Not shared: {withheld.map((f) => f.label.toLowerCase()).join(", ")}.</p>
-          )}
-        </div>
-      </div>
+      <section className="card mt-6">
+        <h2>Shared by the patient</h2>
+        {approved.length ? (
+          <dl className="rows mt-4">
+            {approved.map((s) => (
+              <div key={s.id}><dt>{s.label}</dt><dd>{s.value}</dd></div>
+            ))}
+          </dl>
+        ) : (
+          <p className="mt-2">The patient shared no health details.</p>
+        )}
+        {withheld.length > 0 && (
+          <p className="mt-4 text-small text-muted">Not shared: {withheld.map((f) => f.label.toLowerCase()).join(", ")}.</p>
+        )}
+      </section>
       <p className="mt-6">
         The patient arranges the visit with you. You can send one reply, until {when(link.expiresAt)}.
       </p>
       <ReplyForm token={token} referrer={referrer.name} />
-    </>
+    </Frame>
   );
 }

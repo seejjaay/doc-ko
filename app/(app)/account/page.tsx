@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { signOut } from "@/app/actions";
+import { ResetButton, SwitchAccount } from "@/components/dialogs";
+import { PageHead } from "@/components/ui";
+import { ROLE_LABEL } from "@/lib/accounts";
+import { requireUser } from "@/lib/auth";
+
+export const metadata = { title: "Account" };
+
+export default async function Account() {
+  const { user } = await requireUser();
+  return (
+    <>
+      <PageHead title="Account" />
+      <dl className="card rows">
+        <div><dt>Name</dt><dd>{user.name}</dd></div>
+        <div><dt>Role</dt><dd>{ROLE_LABEL[user.role]}</dd></div>
+        <div><dt>Email</dt><dd>{user.email}</dd></div>
+      </dl>
+      <div className="mt-6 grid gap-3">
+        <SwitchAccount currentId={user.id} className="btn" />
+        <Link href="/phone" className="btn">Open on your phone</Link>
+        <ResetButton role={user.role} />
+        <form action={signOut}><button className="btn btn-danger w-full">Sign out</button></form>
+      </div>
+    </>
+  );
+}

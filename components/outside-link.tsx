@@ -35,7 +35,7 @@ export function OutsideLink({
   };
 
   return (
-    <details className="sheet mt-6" open={expanded} onToggle={(e) => setExpanded(e.currentTarget.open)}>
+    <details className="card mt-8" open={expanded} onToggle={(e) => setExpanded(e.currentTarget.open)}>
       <summary className="cursor-pointer font-bold">Seeing a doctor outside the network?</summary>
       <p className="mt-2 text-small">
         Share this referral with a secure link. You arrange the visit yourself, and the doctor can reply without an

@@ -1,21 +1,45 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 
 export const toast = (page: Page, text: string) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
 
-export async function switchTo(page: Page, role: "Patient" | "Referring doctor" | "Specialist") {
-  await page.getByRole("navigation", { name: "Switch demo role" }).getByRole("button", { name: role }).click();
-  // Wait for that role's screen, so the next tap can't land on the one being left.
-  const path = { Patient: "patient", "Referring doctor": "doctor", Specialist: "specialist" }[role];
-  await expect(page).toHaveURL(new RegExp(`/${path}$`));
+const HOME: Record<string, string> = { "Ana Delmoro": "patient", "Ben Caravilla": "patient", "Dr. Elmira Tansay": "doctor" };
+const homeOf = (name: string) => new RegExp(`/${HOME[name] ?? "specialist"}$`);
+const startsWith = (name: string) => new RegExp(`^${name.replace(/\./g, "\\.")}`);
+
+/** One-tap sign-in from the sign-in screen. */
+export async function signIn(page: Page, name: string) {
+  await page.goto("/");
+  await page.getByRole("button", { name: startsWith(name) }).click();
+  await expect(page).toHaveURL(homeOf(name));
 }
 
-export async function startAs(page: Page, role: RegExp, path: string) {
-  await page.goto("/");
-  await page.getByRole("button", { name: role }).click();
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
+export async function switchTo(page: Page, name: string) {
+  await page.getByRole("button", { name: "Switch account" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: startsWith(name) }).click();
+  // Wait for that person's screen, so the next tap can't land on the one being left.
+  await expect(page).toHaveURL(homeOf(name));
+  await expect(page.getByRole("main").getByText(`${name},`)).toBeVisible();
+}
+
+export const tab = (page: Page, name: string | RegExp) =>
+  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+
+export async function startAs(page: Page, name: string) {
+  await signIn(page, name);
+  await tab(page, "Account").click();
   await page.getByRole("button", { name: "Reset demo data" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset demo data" }).click();
   await toast(page, "Demo data reset");
+  await expect(page).toHaveURL(homeOf(name));
+}
+
+export const card = (page: Page, ...texts: string[]) =>
+  texts.reduce((found, text) => found.filter({ hasText: text }), page.locator("a.card")).first();
+
+/** A separate device with no cookies, like an outside doctor's browser or a second phone. */
+export async function otherDevice(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  return context.newPage();
 }
 
 /** The phone layout must never scroll sideways. */
@@ -24,7 +48,7 @@ export async function fitsWidth(page: Page) {
   expect(overflow, `sideways scroll on ${page.url()}`).toBeLessThanOrEqual(0);
   const shots = process.env.SHOTS;
   if (shots) {
-    const name = new URL(page.url()).pathname.replace(/[0-9a-f-]{36}/g, "id").replace(/\W+/g, "-") || "home";
+    const name = new URL(page.url()).pathname.replace(/[0-9a-f-]{36}/g, "id").replace(/\/s\/.+/, "/s").replace(/\W+/g, "-") || "home";
     await page.screenshot({ path: `${shots}/${page.viewportSize()!.width}${name}.png`, fullPage: true });
   }
 }

@@ -23,11 +23,15 @@ try {
   const second = await server.from("appointments").insert({ ...booking, patient_id: "ben" });
   check("second booking of the same time is refused", second.error?.code === "23505");
 
+  const removal = await server.from("slots").delete().eq("id", slot.id);
+  check("a booked time cannot be removed", removal.error?.code === "23503");
+
   await server.rpc("seed_demo", { p_demo: a });
   check("reset restores its own copy", (await count(a, "appointments")) === 3);
   check("reset leaves other copies alone", (await count(b, "referrals")) === 5);
 
-  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links"]) {
+  for (const table of ["doctors", "patients", "demos", "slots", "referrals", "appointments", "blockers", "share_links", "accounts",
+    "sessions", "events", "notifications"]) {
     const read = await visitor.from(table).select("*").limit(1);
     check(`public key cannot read ${table}`, Boolean(read.error) || read.data.length === 0);
   }

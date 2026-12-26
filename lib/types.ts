@@ -1,8 +1,11 @@
-export type Status = "to_book" | "booked" | "seen" | "note_returned";
+export type Role = "patient" | "doctor" | "specialist";
+export type Status = "to_book" | "booked" | "confirmed" | "seen" | "note_returned";
 export type Urgency = "routine" | "soon" | "urgent";
 export type BlockerReason = "cost" | "schedule" | "distance" | "nervous";
 export type ShareField = "reason" | "history" | "medications" | "allergies";
 export type SortKey = "recommended" | "cost" | "soonest" | "distance";
+
+export type User = { id: string; role: Role; email: string; name: string };
 
 export type Doctor = {
   id: string;
@@ -13,7 +16,6 @@ export type Doctor = {
   distanceKm: number;
   feePhp: number;
   offersOnline: boolean;
-  scheduleSummary: string;
 };
 
 export type Patient = {
@@ -38,6 +40,7 @@ export type Appointment = {
   isOnline: boolean;
   approvedFields: ShareField[];
   visitReason: string;
+  confirmedAt: string | null;
   seenAt: string | null;
   note: string | null;
   noteAt: string | null;
@@ -71,6 +74,17 @@ export type Referral = {
   appointment: Appointment | null;
   blocker: Blocker | null;
   links: ShareLink[];
+};
+
+export type HistoryEntry = { id: string; referralId: string | null; appointmentId: string | null; message: string; createdAt: string };
+
+export type Notice = {
+  id: string;
+  referralId: string | null;
+  appointmentId: string | null;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
 };
 
 export type Option = { doctor: Doctor; slots: Slot[] };

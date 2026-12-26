@@ -21,13 +21,13 @@ export function ReferralForm({ patients, specialists }: { patients: { id: string
 
   return (
     <form
-      className="stack copy-doctor mt-4"
+      className="card"
       onSubmit={(e) => {
         e.preventDefault();
         run(() => createReferral({ patientId, specialty, reason, urgency, recommendedDoctorId, onlineAllowed }));
       }}
     >
-      <div className="slip grid gap-4">
+      <div className="grid gap-5">
         <div>
           <label className="label" htmlFor="patient">Patient</label>
           <select id="patient" className="field" required value={patientId} onChange={(e) => setPatientId(e.target.value)}>
@@ -60,7 +60,7 @@ export function ReferralForm({ patients, specialists }: { patients: { id: string
           <div className="flex flex-wrap gap-4">
             {(Object.keys(URGENCY_LABEL) as Urgency[]).map((u) => (
               <label key={u} className="flex cursor-pointer items-center gap-2">
-                <input type="radio" name="urgency" className="size-5 accent-ink" checked={urgency === u} onChange={() => setUrgency(u)} />
+                <input type="radio" name="urgency" className="size-5 accent-primary" checked={urgency === u} onChange={() => setUrgency(u)} />
                 {URGENCY_LABEL[u]}
               </label>
             ))}
@@ -76,7 +76,7 @@ export function ReferralForm({ patients, specialists }: { patients: { id: string
           </select>
         </div>
         <label className="flex cursor-pointer items-center gap-3">
-          <input type="checkbox" className="size-5 accent-ink" checked={onlineAllowed} onChange={(e) => setOnline(e.target.checked)} />
+          <input type="checkbox" className="size-5 accent-primary" checked={onlineAllowed} onChange={(e) => setOnline(e.target.checked)} />
           An online visit is fine for this referral
         </label>
         <button className="btn btn-primary" disabled={pending || !ready}>

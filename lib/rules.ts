@@ -3,11 +3,12 @@ import type {
   Appointment, BlockerReason, Doctor, Option, ShareField, ShareLink, Slot, SortKey, Status, Urgency,
 } from "./types";
 
-export const STATUSES: Status[] = ["to_book", "booked", "seen", "note_returned"];
+export const STATUSES: Status[] = ["to_book", "booked", "confirmed", "seen", "note_returned"];
 
 export const STATUS_LABEL: Record<Status, string> = {
   to_book: "To book",
   booked: "Booked",
+  confirmed: "Confirmed",
   seen: "Seen",
   note_returned: "Note returned",
 };
@@ -60,7 +61,7 @@ export function linkState(link: ShareLink, now: Date): "replied" | "revoked" | "
 
 export function statusOf(referral: { appointment: Appointment | null; links: ShareLink[] }): Status {
   const visit = referral.appointment;
-  if (visit) return visit.note ? "note_returned" : visit.seenAt ? "seen" : "booked";
+  if (visit) return visit.note ? "note_returned" : visit.seenAt ? "seen" : visit.confirmedAt ? "confirmed" : "booked";
   return referral.links.some((l) => l.repliedAt) ? "note_returned" : "to_book";
 }
 
@@ -159,4 +160,20 @@ export function suggest(
       : "Closest first",
     options: sortOptions(options, "distance", null),
   };
+}
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Describes a doctor's real open times, so the text can never go stale when they change them. */
+export function scheduleSummary(slots: Slot[]) {
+  if (!slots.length) return "No open times";
+  const local = slots.map((s) => new Date(new Date(s.startsAt).getTime() + 8 * 3_600_000));
+  const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => local.some((t) => t.getUTCDay() === d));
+  const has = (from: number, to: number) => local.some((t) => t.getUTCHours() >= from && t.getUTCHours() < to);
+  const times = [has(0, 12) && "mornings", has(12, 17) && "afternoons", has(17, 24) && "evenings"].filter(Boolean);
+  const list = (items: unknown[]) => items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : String(items[0]);
+  const dayText = days.length >= 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d)) && days.length === 5
+    ? "Weekdays"
+    : list(days.map((d) => DAY_NAMES[d]));
+  return `${dayText}, ${list(times)}`;
 }

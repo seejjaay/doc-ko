@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.e2e.ts",
   timeout: 120_000,
-  expect: { timeout: 15_000 },
+  // A local run talks to a database far away, so allow for it.
+  expect: { timeout: process.env.BASE_URL ? 20_000 : 30_000 },
   fullyParallel: true,
   workers: 2,
   reporter: "list",
