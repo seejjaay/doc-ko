@@ -25,7 +25,8 @@ export function TimePicker({ slots, chosenId, onPick, label }: {
   const active = date && marks[date] ? date : chosen ? dateKey(chosen.startsAt) : keys[0]!;
 
   return (
-    <div className="grid gap-5">
+    <div className="@container">
+    <div className="grid gap-5 @3xl:grid-cols-[24rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-8">
       <Calendar marks={marks} selected={active} onSelect={setDate} min={keys[0]!} max={keys.at(-1)!} />
       <div>
         <h3>{dayTitle(active)}</h3>
@@ -40,6 +41,7 @@ export function TimePicker({ slots, chosenId, onPick, label }: {
           ))}
         </ul>
       </div>
+    </div>
     </div>
   );
 }

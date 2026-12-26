@@ -30,20 +30,20 @@ export default async function SentReferrals() {
   );
 
   return (
-    <>
+    <div className="page-wide @container">
       <PageHead title="Referrals" sub="Patients you've sent to another doctor, and where each one stands." />
       <Link href="/doctor/referrals/new" className="btn btn-primary mb-10 w-full sm:w-auto">Refer a patient</Link>
       {attention.length > 0 && (
         <section className="mb-10">
           <h2>Needs attention</h2>
-          <ul className="mt-4 grid gap-4">{attention.map(card)}</ul>
+          <ul className="mt-4 grid gap-4 @3xl:grid-cols-2">{attention.map(card)}</ul>
         </section>
       )}
       <section>
         <h2>{attention.length ? "Everything else" : "All referrals"}</h2>
-        <ul className="mt-4 grid gap-4">{rest.map(card)}</ul>
+        <ul className="mt-4 grid gap-4 @3xl:grid-cols-2">{rest.map(card)}</ul>
         {!world.referrals.length && <div className="mt-4"><Empty>You haven&apos;t referred anyone yet.</Empty></div>}
       </section>
-    </>
+    </div>
   );
 }

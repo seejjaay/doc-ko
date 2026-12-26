@@ -36,8 +36,9 @@ export function Schedule({ entries, today, last }: { entries: ScheduleEntry[]; t
   const min = keys[0] && keys[0] < today ? keys[0] : today;
 
   return (
-    <div className="grid gap-6">
-      <div>
+    <div className="page-wide @container">
+    <div className="grid gap-6 @3xl:grid-cols-[26rem_minmax(0,1fr)] @3xl:items-start @3xl:gap-8">
+      <div className="@3xl:row-span-2">
         <Calendar marks={marks} selected={date} onSelect={setPicked} min={min} max={last} pickEmpty />
         <p className="mt-3 flex flex-wrap gap-4 text-small text-muted">
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-sun" />Booked</span>
@@ -106,6 +107,7 @@ export function Schedule({ entries, today, last }: { entries: ScheduleEntry[]; t
           {adding.pending ? "Adding" : "Add time"}
         </button>
       </form>
+    </div>
     </div>
   );
 }

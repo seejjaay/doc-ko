@@ -58,7 +58,7 @@ No sign-up. The sign-in screen has one-tap buttons for every demo account.
 | Patient | `ana`, `ben` |
 | Doctor | `tansay` (family medicine), `serravilla`, `lacsaron`, `valdemor`, `abrantina`, `magbalon`, `almonria` |
 
-**Switch account** is the round button in the header (in the sidebar on desktop), so one person can walk the whole
+**Switch account** is the round button in the header, so one person can walk the whole
 story. One browser holds one sign-in; use a second device to watch two roles at once.
 
 ## Try the story in two minutes

@@ -25,7 +25,9 @@ export default async function PatientHome() {
   ];
 
   return (
-    <>
+    // Wide screens: finding a doctor on the left, your appointments on the right.
+    <div className="page-wide xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10">
+      <div>
       <header className="relative">
         <CareArt className="absolute -right-2 -top-3 w-28 sm:w-36" />
         <p className="text-lead text-muted">{greeting(world.now)}, {user.name.split(" ")[0]}</p>
@@ -92,7 +94,10 @@ export default async function PatientHome() {
         </ul>
       </section>
 
-      <section className="mt-9">
+      </div>
+
+      <div className="mt-9 xl:mt-0">
+      <section>
         <h2>Upcoming appointments</h2>
         <ul className="mt-4 grid gap-4">
           {upcoming.map((a) => {
@@ -132,6 +137,7 @@ export default async function PatientHome() {
           </ul>
         </section>
       )}
-    </>
+      </div>
+    </div>
   );
 }

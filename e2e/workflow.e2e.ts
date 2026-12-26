@@ -373,3 +373,13 @@ test("patients read the profile a doctor writes", async ({ page }) => {
   await expect(page.getByText("This doctor hasn't shared a profile")).toBeVisible();
   await expect(page.getByText("Test about: I see people on Mondays.")).toHaveCount(0);
 });
+
+test("the side menu opens only when asked", async ({ page }) => {
+  await signIn(page, "Ana Delmoro");
+  await fitsWidth(page);
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+});

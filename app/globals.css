@@ -160,6 +160,21 @@
   }
   .dialog::backdrop { background: rgb(22 40 66 / 0.45); }
 
+  .drawer {
+    margin: 0 auto 0 0;
+    width: min(19rem, 85vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0 1.5rem 1.5rem 0;
+    padding: 0;
+    color: var(--color-navy);
+    box-shadow: 0 0 40px rgb(22 40 66 / 0.2);
+  }
+  .drawer[open] { animation: slide-in 0.2s ease; }
+  .drawer::backdrop { background: rgb(22 40 66 / 0.35); }
+  @keyframes slide-in { from { translate: -100% 0; } }
+
   .skip { position: absolute; left: 0.5rem; top: -6rem; z-index: 40; }
   .skip:focus { top: 0.5rem; }
 
@@ -171,6 +186,7 @@
 @media (prefers-reduced-motion: reduce) {
   .card-link { transition: none; }
   .late { animation-duration: 0.01s; }
+  .drawer[open] { animation: none; }
 }
 
 /* The referral letter prints on its own, without the app around it. */

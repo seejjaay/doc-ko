@@ -55,7 +55,7 @@ export function BookingPicker(props: {
   }, [step]);
 
   return (
-    <div className="mt-6">
+    <div className={`@container mt-6 ${step < 2 ? "page-wide" : ""}`}>
       <ol className="mb-6 flex gap-2" aria-label="Booking steps">
         {STEPS.map((label, i) => (
           <li key={label} className="flex-1" aria-current={i === step ? "step" : undefined}>
@@ -85,9 +85,9 @@ export function BookingPicker(props: {
             <option value="soonest">Soonest open time</option>
             <option value="distance">Closest</option>
           </select>
-          <ul className="mt-5 grid gap-4">
+          <ul className="mt-5 grid gap-4 @3xl:grid-cols-2">
             {sortOptions(shown, sort, recommendedId).map(({ doctor, slots }) => (
-              <li key={doctor.id} className="card">
+              <li key={doctor.id} className="card flex flex-col justify-between">
                 <DoctorFacts
                   doctor={doctor}
                   schedule={schedules[doctor.id]!}

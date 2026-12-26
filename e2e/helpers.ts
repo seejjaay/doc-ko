@@ -13,20 +13,27 @@ export async function signIn(page: Page, name: string) {
 }
 
 export async function switchTo(page: Page, name: string) {
-  await page.getByRole("button", { name: "Switch account" }).click();
+  await page.getByRole("button", { name: "Switch account" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: startsWith(name) }).click();
   // Wait for that person's screen, so the next tap can't land on the one being left.
   await expect(page).toHaveURL(homeOf(name));
   await expect(page.getByRole("main").getByText(`${name},`)).toBeVisible();
 }
 
-export const tab = (page: Page, name: string | RegExp) =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+/** Uses the bottom tabs on a phone, and opens the side menu where there are none. */
+export const tab = (page: Page, name: string | RegExp) => ({
+  async click() {
+    // Decided by width, not by what has rendered so far. 1024 is where the bottom tabs give way to the menu.
+    const wide = page.viewportSize()!.width >= 1024;
+    if (wide) await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("navigation", { name: wide ? "Menu" : "Main" }).getByRole("link", { name }).click();
+  },
+});
 
 export async function startAs(page: Page, name: string) {
   await signIn(page, name);
   await tab(page, "Account").click();
-  await page.getByRole("button", { name: "Reset demo data" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Reset demo data" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset demo data" }).click();
   await toast(page, "Demo data reset");
   await expect(page).toHaveURL(homeOf(name));
