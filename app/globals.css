@@ -1,26 +1,162 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-mint: #dbeae3;
+  --color-paper: #ffffff;
+  --color-canary: #fcea94;
+  --color-pink: #f9cbd7;
+  --color-ink: #1c2875;
+  --color-ink-soft: #47528f;
+  --color-line: #c3cfec;
+  --color-wash: #e8edfb;
+  --color-stamp: #9c261c;
+
+  --font-display: var(--font-gabarito), system-ui, sans-serif;
+  --font-body: var(--font-atkinson), system-ui, sans-serif;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.5;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.4;
+  --text-card: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+  --text-card--line-height: 1.15;
+  --text-title: clamp(1.95rem, 1.3rem + 2.3vw, 3.3rem);
+  --text-title--line-height: 1.05;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html { font-size: 86%; }
+  body {
+    background: var(--color-mint);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.5;
   }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; text-wrap: balance; }
+  h1 { font-size: var(--text-title); line-height: 1.05; font-weight: 800; }
+  h2 { font-size: var(--text-card); line-height: 1.15; }
+  h3 { font-size: var(--text-lead); line-height: 1.25; }
+  a { text-underline-offset: 0.18em; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* The referral slip: a sheet with its two carbon copies peeking out underneath. */
+  .stack { position: relative; isolation: isolate; margin: 0 14px 14px 0; }
+  .stack::before, .stack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(28 40 117 / 0.2);
+  }
+  .stack::before { translate: 6px 6px; rotate: 0.3deg; background: var(--under-1); z-index: -1; }
+  .stack::after { translate: 12px 12px; rotate: 0.65deg; background: var(--under-2); z-index: -2; }
+  .copy-patient { --sheet: var(--color-paper); --under-1: var(--color-canary); --under-2: var(--color-pink); }
+  .copy-specialist { --sheet: var(--color-canary); --under-1: var(--color-pink); --under-2: var(--color-paper); }
+  .copy-doctor { --sheet: var(--color-pink); --under-1: var(--color-paper); --under-2: var(--color-canary); }
+  .slip {
+    position: relative;
+    background: var(--sheet, var(--color-paper));
+    border: 1px solid rgb(28 40 117 / 0.25);
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+  .slip::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto 0;
+    height: 7px;
+    background: radial-gradient(circle at 50% 0, var(--color-mint) 4px, transparent 4.5px) 0 0 / 16px 7px repeat-x;
+  }
+  .lines > div { border-bottom: 1px solid rgb(28 40 117 / 0.22); padding: 0.5rem 0; }
+  .lines > div:last-child { border-bottom: 0; }
+  .lines dt { font-size: var(--text-small); color: var(--color-ink-soft); }
+
+  .sheet {
+    display: block;
+    background: var(--color-paper);
+    border: 1px solid rgb(28 40 117 / 0.22);
+    border-radius: 4px;
+    padding: 1.1rem 1.25rem;
+  }
+  a.sheet { text-decoration: none; color: inherit; }
+  a.sheet:hover { border-color: var(--color-ink); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.1rem;
+    padding: 0.55rem 1.1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 6px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--color-wash); }
+  .btn-primary { background: var(--color-ink); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #2b3a9e; }
+  .btn[aria-pressed="true"] { background: var(--color-ink); color: #fff; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-small { min-height: 2.7rem; padding: 0.3rem 0.75rem; font-size: var(--text-small); }
+
+  .field {
+    display: block;
+    width: 100%;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 2px solid var(--color-line);
+    border-radius: 6px;
+    padding: 0.65rem 0.8rem;
+  }
+  .field:focus-visible { border-color: var(--color-ink); }
+  .label { display: block; font-weight: 700; margin-bottom: 0.35rem; }
+
+  .stamp {
+    display: inline-block;
+    border: 2px solid var(--color-ink);
+    border-radius: 4px;
+    padding: 0.05rem 0.55rem;
+    font-size: var(--text-small);
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--color-paper);
+  }
+  .stamp-to_book { border-style: dashed; }
+  .stamp-seen { background: var(--color-wash); }
+  .stamp-note_returned { background: var(--color-ink); color: #fff; }
+  .stamp-alert { border-color: var(--color-stamp); color: var(--color-stamp); }
+
+  .dialog {
+    margin: auto;
+    width: min(28rem, calc(100vw - 2rem));
+    border: 2px solid var(--color-ink);
+    border-radius: 8px;
+    padding: 1.5rem;
+    color: var(--color-ink);
+  }
+  .dialog::backdrop { background: rgb(28 40 117 / 0.5); }
+
+  .skip {
+    position: absolute;
+    left: 0.5rem;
+    top: -5rem;
+    z-index: 30;
+  }
+  .skip:focus { top: 0.5rem; }
+
+  /* Appears only if a load takes longer than a quarter second. */
+  .late { opacity: 0; animation: appear 0.2s ease 0.25s forwards; }
+  @keyframes appear { to { opacity: 1; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .late { animation-duration: 0.01s; }
 }

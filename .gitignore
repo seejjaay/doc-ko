@@ -46,3 +46,7 @@ next-env.d.ts
 # supabase local files
 supabase/.temp/
 supabase/.branches/
+
+# test output
+test-results/
+playwright-report/
