@@ -40,6 +40,7 @@
   h2 { font-size: var(--text-card); line-height: 1.15; }
   h3 { font-size: var(--text-lead); line-height: 1.25; }
   a { text-underline-offset: 0.18em; }
+  main p > a:not(.btn), footer a { text-decoration: underline; }
   :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 }
 

@@ -63,7 +63,7 @@ export function CheckIn({ demo, referral }: { demo: Demo; referral: Referral }) 
               </div>
             </dl>
           )}
-          <QuestionForm referralId={referral.id} referrer={referrer.name} />
+          <QuestionForm referralId={referral.id} referrer={referrer.name} asked={!!referral.blocker?.question} />
           <p className="mt-3 text-small">
             Doc-Ko gives no medical advice. In an emergency, go to the nearest emergency room.
           </p>

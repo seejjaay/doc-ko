@@ -26,7 +26,7 @@ export function ReasonButtons({ referralId, selected }: { referralId: string; se
   );
 }
 
-export function QuestionForm({ referralId, referrer }: { referralId: string; referrer: string }) {
+export function QuestionForm({ referralId, referrer, asked }: { referralId: string; referrer: string; asked: boolean }) {
   const [question, setQuestion] = useState("");
   const { run, pending } = useAction();
   return (
@@ -36,7 +36,7 @@ export function QuestionForm({ referralId, referrer }: { referralId: string; ref
         run(() => askQuestion(referralId, question), () => setQuestion(""));
       }}
     >
-      <label className="label" htmlFor="question">Your question for {referrer}</label>
+      <label className="label" htmlFor="question">{asked ? "Ask another question (replaces the last one)" : `Your question for ${referrer}`}</label>
       <textarea
         id="question"
         className="field"

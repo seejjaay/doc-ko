@@ -72,6 +72,7 @@ function AutoRefresh() {
 function ResetButton({ home }: { home: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const path = usePathname();
   const { run, pending } = useAction();
 
   return (
@@ -88,7 +89,13 @@ function ResetButton({ home }: { home: string }) {
             type="button"
             className="btn btn-primary"
             disabled={pending}
-            onClick={() => run(resetDemo, () => { dialog.current?.close(); router.push(home); })}
+            onClick={() =>
+              run(resetDemo, () => {
+                dialog.current?.close();
+                // Navigating to the page already open could override a tap made right after the reset.
+                if (path !== home) router.push(home);
+              })
+            }
           >
             {pending ? "Resetting" : "Reset demo data"}
           </button>
