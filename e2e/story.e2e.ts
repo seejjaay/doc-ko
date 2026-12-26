@@ -23,7 +23,7 @@ test("core flow: refer, book, share, confirm, note returned", async ({ page }) =
   await page.getByRole("link", { name: "Choose a doctor and time" }).click();
   await fitsWidth(page);
   await page.getByRole("button", { name: "See times for Dr. Paolo Serravilla" }).click();
-  await page.getByRole("group", { name: "Open times for Dr. Paolo Serravilla" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: "Open times for Dr. Paolo Serravilla" }).getByRole("button").first().click();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await page.getByRole("checkbox", { name: /Reason for the visit/ }).check();
   await page.getByRole("checkbox", { name: /Allergies/ }).check();

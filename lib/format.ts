@@ -22,3 +22,6 @@ export function greeting(now: Date) {
   const hour = new Date(now.getTime() + 8 * 3_600_000).getUTCHours();
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
+
+/** The calendar day (YYYY-MM-DD) a moment falls on in the Philippines. */
+export const dateKey = (iso: string | Date) => new Date(new Date(iso).getTime() + 8 * 3_600_000).toISOString().slice(0, 10);

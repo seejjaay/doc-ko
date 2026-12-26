@@ -40,7 +40,7 @@ test("a patient changes the time, then cancels", async ({ page }) => {
 
 test("a specialist's new open time can be booked by a patient", async ({ page }) => {
   await startAs(page, "Dr. Paolo Serravilla");
-  await tab(page, "Open times").click();
+  await tab(page, "Schedule").click();
   const date = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("Date").fill(date);
   await page.getByLabel(/^Time/).fill("16:45");
@@ -53,10 +53,15 @@ test("a specialist's new open time can be booked by a patient", async ({ page })
   await card(page, "Cardiology").click();
   await page.getByRole("link", { name: "Choose a doctor and time" }).click();
   await page.getByRole("button", { name: "See times for Dr. Paolo Serravilla" }).click();
+  // Move through the calendar to that day.
+  const day = page.locator(`[data-date="${date}"]`);
+  while (!(await day.isVisible())) await page.getByRole("button", { name: "Next month" }).click();
+  await day.click();
   await expect(page.getByRole("button", { name: /4:45/ })).toBeVisible();
 
   await switchTo(page, "Dr. Paolo Serravilla");
-  await tab(page, "Open times").click();
+  await tab(page, "Schedule").click();
+  await page.getByLabel("Date").fill(date);
   await page.getByRole("button", { name: /Remove .*4:45/ }).click();
   await toast(page, "Time removed");
 });
@@ -67,7 +72,7 @@ test("direct booking without a referral", async ({ page }) => {
   await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Dermatology" }).click();
   await fitsWidth(page);
   await page.getByRole("button", { name: "See times for Dr. Noel Abrantina" }).click();
-  await page.getByRole("group", { name: "Open times for Dr. Noel Abrantina" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: "Open times for Dr. Noel Abrantina" }).getByRole("button").first().click();
   await page.getByLabel("What is the visit for? (optional)").fill("Test visit: skin check.");
   await page.getByRole("checkbox", { name: /Reason for the visit/ }).check();
   await page.getByRole("button", { name: "Book and share 1 of 4 details" }).click();
@@ -228,7 +233,7 @@ test("a family doctor visit leads to an onward referral", async ({ page }) => {
   await page.getByRole("link", { name: "Book now" }).click();
   await page.getByRole("navigation", { name: "Specialty" }).getByRole("link", { name: "Family medicine" }).click();
   await page.getByRole("button", { name: "See times for Dr. Elmira Tansay" }).click();
-  await page.getByRole("group", { name: "Open times for Dr. Elmira Tansay" }).getByRole("button").first().click();
+  await page.getByRole("list", { name: "Open times for Dr. Elmira Tansay" }).getByRole("button").first().click();
   await page.getByRole("button", { name: "Book and share no health details" }).click();
   await toast(page, "Sent to Dr. Elmira Tansay to confirm");
 

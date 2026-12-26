@@ -5,6 +5,7 @@ import { cancelVisit, confirmVisit, declineVisit, markSeen, rescheduleVisit, sen
 import { when } from "@/lib/format";
 import type { Slot } from "@/lib/types";
 import { useAction } from "./actions-ui";
+import { TimePicker } from "./time-picker";
 
 function ReasonDialog({ trigger, title, body, label, required, confirm, action }: {
   trigger: string;
@@ -113,16 +114,7 @@ export function MoveVisit({ appointmentId, slots }: { appointmentId: string; slo
   const still = slots.find((s) => s.id === chosen?.id);
   return (
     <>
-      <ul className="flex flex-wrap gap-2" aria-label="Other open times">
-        {slots.map((s) => (
-          <li key={s.id}>
-            <button type="button" className="btn btn-small" aria-pressed={still?.id === s.id} onClick={() => setChosen(s)}>
-              {when(s.startsAt)}{s.isOnline && ", online"}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!slots.length && <p>No other open times right now.</p>}
+      <TimePicker slots={slots} chosenId={chosen?.id} onPick={setChosen} label="Other open times" />
       <button
         type="button"
         className="btn btn-primary mt-6 w-full"

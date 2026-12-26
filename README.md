@@ -19,6 +19,7 @@ Referrals move through **To book > Booked > Confirmed > Seen > Note returned**.
 
 - The doctor **confirms** a booking, or declines it with a reason.
 - The patient can **change the time** (same doctor, confirmed again) or **cancel**. So can the doctor, with a reason.
+- Patients pick from a **calendar**; doctors see booked and open days on their own.
 - Doctors **set their own open times** and **write their own profile**, which they can hide.
 - A doctor can refer only their own patients: ones they have seen, or whose family doctor they are.
 - Everyone has an **inbox**, and each referral shows its **history**.

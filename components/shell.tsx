@@ -33,7 +33,7 @@ const NAV: Record<Role, { href: string; label: string; icon: keyof typeof ICONS 
   doctor: [
     { href: "/doctor", label: "Visits", icon: "home" },
     { href: "/doctor/referrals", label: "Referrals", icon: "send" },
-    { href: "/doctor/times", label: "Open times", icon: "clock" },
+    { href: "/doctor/times", label: "Schedule", icon: "clock" },
   ],
 };
 

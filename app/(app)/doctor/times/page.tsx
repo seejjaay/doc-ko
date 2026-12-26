@@ -1,40 +1,37 @@
-import { AddTime, RemoveTime } from "@/components/times";
-import { Empty, PageHead } from "@/components/ui";
+import { Schedule } from "@/components/schedule";
+import { PageHead } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { day, when } from "@/lib/format";
+import { dateKey } from "@/lib/format";
 import { loadDemo } from "@/lib/queries";
-import type { Slot } from "@/lib/types";
+import { statusOf } from "@/lib/rules";
 
-export const metadata = { title: "Open times" };
+export const metadata = { title: "Schedule" };
 
-export default async function OpenTimes() {
+export default async function DoctorSchedule() {
   const { user, demo } = await requireUser("doctor");
   const world = await loadDemo(demo, user);
-  const mine = world.slots.filter((s) => s.doctorId === user.id && new Date(s.startsAt) > world.now);
-  const days = new Map<string, Slot[]>();
-  for (const s of mine) days.set(day(s.startsAt), [...(days.get(day(s.startsAt)) ?? []), s]);
-  const today = new Date(world.now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+  const today = dateKey(world.now);
+
+  // Every visit, plus the times still open from now on.
+  const entries = world.slots
+    .filter((s) => s.doctorId === user.id)
+    .flatMap((s) => {
+      const visit = world.appointments.find((a) => a.slotId === s.id);
+      if (!visit && new Date(s.startsAt) <= world.now) return [];
+      return [{
+        slotId: s.id,
+        startsAt: s.startsAt,
+        isOnline: s.isOnline,
+        visit: visit
+          ? { id: visit.id, patient: world.patient(visit.patientId)!.name, status: statusOf({ appointment: visit, links: [] }) }
+          : null,
+      }];
+    });
 
   return (
     <>
-      <PageHead title="Open times" sub="Patients can book any time listed here." />
-      <AddTime today={today} />
-      <div className="mt-10 grid gap-6">
-        {[...days].map(([label, list]) => (
-          <section key={label}>
-            <h2>{when(list[0]!.startsAt).split(",")[0]}, {label}</h2>
-            <ul className="card rows mt-3">
-              {list.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-                  <span>{when(s.startsAt).split(", ").at(-1)}{s.isOnline && ", online"}</span>
-                  {world.taken.has(s.id) ? <span className="chip">Booked</span> : <RemoveTime slotId={s.id} label={when(s.startsAt)} />}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        {!mine.length && <Empty>No open times. Add one above so patients can book you.</Empty>}
-      </div>
+      <PageHead title="Your schedule" sub="Patients can book any open time." />
+      <Schedule entries={entries} today={today} last={dateKey(new Date(world.now.getTime() + 59 * 86_400_000))} />
     </>
   );
 }

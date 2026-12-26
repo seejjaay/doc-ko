@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bookAppointment } from "@/app/actions";
-import { day, peso, when } from "@/lib/format";
+import { peso, when } from "@/lib/format";
 import { SHARE_FIELDS, sortOptions } from "@/lib/rules";
-import type { Option, ShareField, Slot, SortKey } from "@/lib/types";
+import type { Option, ShareField, SortKey } from "@/lib/types";
 import { useAction } from "./actions-ui";
 import { ShareChecklist } from "./share-checklist";
+import { TimePicker } from "./time-picker";
 import { DoctorFacts, visitTime } from "./ui";
 
 const STEPS = ["Doctor", "Time", "Share"];
@@ -47,9 +48,6 @@ export function BookingPicker(props: {
     heading.current?.focus();
     window.scrollTo(0, 0);
   }, [step]);
-
-  const days = new Map<string, Slot[]>();
-  for (const s of chosen?.slots ?? []) days.set(day(s.startsAt), [...(days.get(day(s.startsAt)) ?? []), s]);
 
   return (
     <div className="mt-6">
@@ -102,21 +100,14 @@ export function BookingPicker(props: {
         <section>
           <button type="button" className="btn btn-small" onClick={() => { setDoctorId(null); setSlotId(null); }}>Change doctor</button>
           <h2 ref={heading} tabIndex={-1} className="mt-5">Times with {chosen.doctor.name}</h2>
-          <div aria-label={`Open times for ${chosen.doctor.name}`} role="group" className="mt-4 grid gap-4">
-            {[...days].map(([label, list]) => (
-              <div key={label}>
-                <h3 className="text-small text-muted">{when(list[0]!.startsAt).split(",")[0]}, {label}</h3>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {list.map((s) => (
-                    <li key={s.id}>
-                      <button type="button" className="btn btn-small" onClick={() => setSlotId(s.id)} aria-label={when(s.startsAt)}>
-                        {when(s.startsAt).split(", ").at(-1)}{s.isOnline && ", online"}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <div className="mt-4">
+            <TimePicker
+              key={chosen.doctor.id}
+              slots={chosen.slots}
+              chosenId={slotId ?? undefined}
+              onPick={(s) => setSlotId(s.id)}
+              label={`Open times for ${chosen.doctor.name}`}
+            />
           </div>
         </section>
       )}
