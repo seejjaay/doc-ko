@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { enter, resetDemo } from "@/app/actions";
 import { useAction } from "./actions-ui";
 
@@ -74,6 +74,12 @@ function ResetButton({ home }: { home: string }) {
   const router = useRouter();
   const path = usePathname();
   const { run, pending } = useAction();
+  const [resets, setResets] = useState(0);
+
+  // The dialog stays up until the fresh data is on screen, so nothing stale can be tapped.
+  useEffect(() => {
+    if (resets) dialog.current?.close();
+  }, [resets]);
 
   return (
     <>
@@ -91,7 +97,7 @@ function ResetButton({ home }: { home: string }) {
             disabled={pending}
             onClick={() =>
               run(resetDemo, () => {
-                dialog.current?.close();
+                setResets((n) => n + 1);
                 // Navigating to the page already open could override a tap made right after the reset.
                 if (path !== home) router.push(home);
               })

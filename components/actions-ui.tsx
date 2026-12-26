@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, useTransition } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useState, useTransition } from "react";
 import type { Result } from "@/app/actions";
 
 type Toast = { id: number; message: string; ok: boolean };
@@ -41,10 +41,13 @@ export function useAction() {
     start(async () => {
       try {
         const result = await action();
-        show(result.message, result.ok);
-        if (!result.ok) return;
-        onOk?.(result);
-        if (result.href) router.push(result.href);
+        // A transition, so the message appears together with the updated screen and never before it.
+        startTransition(() => {
+          show(result.message, result.ok);
+          if (!result.ok) return;
+          onOk?.(result);
+          if (result.href) router.push(result.href);
+        });
       } catch {
         show("That didn't save. Check your connection and try again.", false);
       }
