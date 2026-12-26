@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { fitsWidth, startAs, switchTo, toast } from "./helpers";
 
 /** A separate device with no demo cookie, like an outside doctor's browser or a second phone. */
@@ -25,7 +25,7 @@ test("direct booking without a referral", async ({ page }) => {
   await expect(page.getByText("Penicillin")).toHaveCount(0);
 });
 
-async function createLink(page: import("@playwright/test").Page) {
+async function createLink(page: Page) {
   await startAs(page, /I'm a patient/, "/patient");
   await page.locator("a.sheet", { hasText: "Cardiology" }).first().click();
   await page.getByText("Seeing a doctor outside the network?").click();
@@ -84,4 +84,43 @@ test("a second device joins the same demo copy", async ({ page, browser }) => {
   await phone.goto(join);
   await expect(phone).toHaveURL(/\/patient$/);
   await expect(phone.locator(`a.sheet[href="${referral}"]`)).toBeVisible();
+});
+
+test("a save that never finishes says what to do", async ({ page }) => {
+  await startAs(page, /I'm a patient/, "/patient");
+  await page.locator("a.sheet", { hasText: "Cardiology" }).first().click();
+  await page.getByRole("link", { name: "Demo: skip ahead 3 days" }).click();
+  await expect(page.getByRole("heading", { name: "What's stopping you?" })).toBeVisible();
+  // Saves are POSTs: leave them unanswered.
+  await page.route("**/patient/**", (route) => (route.request().method() === "POST" ? undefined : route.continue()));
+  await page.getByRole("button", { name: "Too far" }).click();
+  await toast(page, "Still working");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+/** Presses Tab until the target has focus, as someone without a mouse or touch would. */
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  for (let i = 0; i < 60; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Not reachable with Tab: ${target}`);
+}
+
+test("too expensive can be booked with the keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  const enter = async (target: Locator) => {
+    await tabTo(page, target);
+    await page.keyboard.press("Enter");
+  };
+  await enter(page.getByRole("button", { name: /I'm a patient/ }));
+  await enter(page.locator("a.sheet", { hasText: "Cardiology" }).first());
+  await enter(page.getByRole("link", { name: "Demo: skip ahead 3 days" }));
+  await enter(page.getByRole("button", { name: "Too expensive" }));
+  const cheaper = page.locator("li.sheet", { has: page.getByRole("heading", { name: "Dr. Mina Lacsaron" }) });
+  await enter(cheaper.getByRole("link").first());
+  await enter(page.getByRole("button", { name: "Select all" }));
+  await enter(page.getByRole("button", { name: "Book and share 4 of 4 details" }));
+  await toast(page, "Booked with Dr. Mina Lacsaron");
 });

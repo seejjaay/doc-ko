@@ -40,6 +40,16 @@ export function useAction() {
   const router = useRouter();
   const [pending, start] = useTransition();
 
+  // A save that stalls must not leave someone watching a spinner with no way out.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(
+      () => show("Still working. If nothing changes, reload the page to check whether it saved.", false),
+      10_000,
+    );
+    return () => clearTimeout(timer);
+  }, [pending, show]);
+
   const run = (action: () => Promise<Result>, onOk?: (result: Result) => void) =>
     start(async () => {
       try {
