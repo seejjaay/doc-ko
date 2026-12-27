@@ -55,7 +55,7 @@ export function BookingPicker(props: {
   }, [step]);
 
   return (
-    <div className={`@container mt-6 ${step < 2 ? "page-wide" : ""}`}>
+    <div className="page-wide @container mt-6">
       <ol className="mb-6 flex gap-2" aria-label="Booking steps">
         {STEPS.map((label, i) => (
           <li key={label} className="flex-1" aria-current={i === step ? "step" : undefined}>
@@ -128,6 +128,8 @@ export function BookingPicker(props: {
       {step === 2 && chosen && slot && (
         <section>
           <button type="button" className="btn btn-small" onClick={() => setSlotId(null)}>Change time</button>
+          <div className="@3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-10">
+          <div>
           <h2 ref={heading} tabIndex={-1} className="mt-5">Review your visit</h2>
           <dl className="card rows mt-4">
             <div><dt>Doctor</dt><dd className="font-bold">{chosen.doctor.name}</dd></div>
@@ -139,6 +141,8 @@ export function BookingPicker(props: {
             </div>
           </dl>
 
+          </div>
+          <div>
           <h3 className="mt-6">What {chosen.doctor.name} will see</h3>
           {props.reason && (
             <dl className="card rows mt-3">
@@ -171,6 +175,8 @@ export function BookingPicker(props: {
           >
             {pending ? "Booking" : slot.isOnline ? `Pay ${peso(chosen.doctor.feePhp)} and book` : "Confirm booking"}
           </button>
+          </div>
+          </div>
         </section>
       )}
     </div>

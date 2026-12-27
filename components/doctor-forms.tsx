@@ -31,7 +31,7 @@ export function ReferralForm({ patients, specialists, initialPatientId }: {
         run(() => createReferral({ patientId, specialty, reason, urgency, recommendedDoctorId, onlineAllowed }));
       }}
     >
-      <div className="grid gap-5">
+      <div className="grid gap-5 lg:grid-cols-2 lg:[&>.full]:col-span-2">
         <div>
           <label className="label" htmlFor="patient">Patient</label>
           <select id="patient" className="field" required value={patientId} onChange={(e) => setPatientId(e.target.value)}>
@@ -55,7 +55,7 @@ export function ReferralForm({ patients, specialists, initialPatientId }: {
             {specialties.map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
-        <div>
+        <div className="full">
           <label className="label" htmlFor="reason">Reason for referral</label>
           <textarea id="reason" className="field" rows={3} maxLength={500} required value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
@@ -83,7 +83,7 @@ export function ReferralForm({ patients, specialists, initialPatientId }: {
           <input type="checkbox" className="size-5 accent-primary" checked={onlineAllowed} onChange={(e) => setOnline(e.target.checked)} />
           An online visit is fine for this referral
         </label>
-        <button className="btn btn-primary" disabled={pending || !ready}>
+        <button className="btn btn-primary full" disabled={pending || !ready}>
           {pending ? "Sending" : "Send referral"}
         </button>
       </div>

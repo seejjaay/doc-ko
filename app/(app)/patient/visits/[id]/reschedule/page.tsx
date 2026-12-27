@@ -25,7 +25,9 @@ export default async function Reschedule({ params }: PageProps<"/patient/visits/
         back={{ href: back, label: "your visit" }}
         sub={`Now ${visitTime(visit.startsAt, visit.isOnline)} with ${doctor.name}. You can move to another ${visit.isOnline ? "online" : "in-person"} time, and what you sent stays the same.`}
       />
-      <MoveVisit appointmentId={visit.id} slots={slots} />
+      <div className="page-wide">
+        <MoveVisit appointmentId={visit.id} slots={slots} />
+      </div>
     </>
   );
 }

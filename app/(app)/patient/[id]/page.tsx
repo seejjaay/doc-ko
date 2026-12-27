@@ -30,6 +30,8 @@ export default async function PatientReferral({ params, searchParams }: PageProp
   return (
     <>
       <PageHead title={referral.specialty} back={{ href: "/patient", label: "home" }} status={status} />
+      <div className="page-wide split">
+      <div>
       <Progress status={status} />
 
       <dl className="card rows mt-6">
@@ -44,6 +46,9 @@ export default async function PatientReferral({ params, searchParams }: PageProp
 
       {visit && doctor && <VisitCard visit={visit} doctor={doctor} />}
       {visit?.note && doctor && <p className="card mt-6 font-bold">{doctor.name} sent a note back to {referrer.name}.</p>}
+      </div>
+
+      <div className="side mt-8">
       {status === "to_book" && (
         <>
           {referral.outsideAt ? (
@@ -83,7 +88,12 @@ export default async function PatientReferral({ params, searchParams }: PageProp
         {doctor && doctor.id !== referrer.id && <MessageLink thread={patientThread(user.id, doctor.id)} name={doctor.name} />}
       </div>
 
+      </div>
+
+      <div>
       <Timeline entries={await loadHistory(demo, { referralId: referral.id })} />
+      </div>
+      </div>
     </>
   );
 }

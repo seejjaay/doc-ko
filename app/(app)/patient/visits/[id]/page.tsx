@@ -20,11 +20,17 @@ export default async function PatientVisit({ params }: PageProps<"/patient/visit
   return (
     <>
       <PageHead title={doctor.specialty} back={{ href: "/patient", label: "home" }} status={statusOf({ appointment: visit })} />
+      <div className="page-wide split">
+      <div>
       <VisitCard visit={visit} doctor={doctor} />
-      <div className="mt-6">
+      </div>
+      <div className="side mt-6">
         <MessageLink thread={patientThread(user.id, doctor.id)} name={doctor.name} />
       </div>
+      <div>
       <Timeline entries={await loadHistory(demo, { appointmentId: visit.id })} />
+      </div>
+      </div>
     </>
   );
 }

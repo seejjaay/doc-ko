@@ -19,7 +19,7 @@ export default async function PublicProfile({ params }: PageProps<"/doctors/[id]
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto max-w-2xl px-5 pb-16 pt-4">
+      <main id="main" className="mx-auto max-w-2xl px-5 pb-16 pt-4 lg:max-w-5xl">
         <p className="mb-3">
           <Link href="/" className="text-small font-bold text-primary">Back to doctors</Link>
         </p>
@@ -27,7 +27,7 @@ export default async function PublicProfile({ params }: PageProps<"/doctors/[id]
         <ProfileView doctor={doctor} profile={world.profile(doctor.id)} open={world.open.filter((s) => s.doctorId === doctor.id)} />
         <Link
           href={`/signup?next=${encodeURIComponent(bookingPath(doctor.specialty, doctor.id))}`}
-          className="btn btn-primary mt-6 w-full"
+          className="btn btn-primary mt-6 w-full lg:w-auto"
         >
           Book an appointment
         </Link>

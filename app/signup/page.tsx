@@ -17,16 +17,20 @@ export default async function SignUp({ searchParams }: PageProps<"/signup">) {
   return (
     <>
       <PublicHeader />
-      <main id="main" className="mx-auto max-w-md px-5 pb-16 pt-4">
+      <main id="main" className="mx-auto grid max-w-md gap-x-12 px-5 pb-16 pt-4 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:pt-12">
+        <div>
         <h1>Sign up to book</h1>
         <p className="mt-3 text-muted">Just your name, age and mobile number. No password.</p>
         <p className="my-5 rounded-2xl bg-butter-tint p-4 text-small">
           This is a demo. Use a made-up name and a number starting <strong>0900</strong>. Please don&apos;t enter your real details.
         </p>
+        </div>
+        <div>
         <SignupForm next={target} />
         <p className="mt-5">
           Already have an account? <Link href="/signin" className="font-bold text-primary underline">Sign in</Link>
         </p>
+        </div>
       </main>
     </>
   );

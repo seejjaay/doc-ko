@@ -15,10 +15,16 @@ export default async function MyProfile() {
   return (
     <>
       <PageHead title="Your profile" back={{ href: "/account", label: "account" }} sub="Patients read this when choosing a doctor." />
+      <div className="page-wide split">
+      <div>
       <ProfileForm saved={profile ?? { doctorId: user.id, about: "", focus: "", languages: "", years: 0, feePhp: doctor.feePhp, isPublic: true }} />
-      <h2 className="mt-10">What patients see</h2>
+      </div>
+      <div className="side mt-10">
+      <h2>What patients see</h2>
       <div className="mt-4">
         <ProfileView doctor={doctor} profile={profile} open={world.open(true).filter((s) => s.doctorId === user.id)} />
+      </div>
+      </div>
       </div>
     </>
   );

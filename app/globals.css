@@ -196,3 +196,12 @@
   main { max-width: none; padding: 0 !important; }
   .card { box-shadow: none; }
 }
+
+/* Desktop detail pages: the record on the left, what you can do on the right, its history underneath the record.
+   The three parts stay in that order on a phone. Give a split exactly: record, .side, then the rest. */
+@media (min-width: 1024px) {
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); grid-template-rows: auto 1fr; column-gap: 2.5rem; align-items: start; }
+  .split > * { grid-column: 1; }
+  .split > .side { grid-column: 2; grid-row: 1 / span 2; }
+  .split > .side > :first-child { margin-top: 0; }
+}

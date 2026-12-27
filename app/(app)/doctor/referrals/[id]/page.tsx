@@ -26,6 +26,8 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
   return (
     <>
       <PageHead title={patient.name} back={{ href: "/doctor/referrals", label: "referrals" }} status={status} />
+      <div className="page-wide split">
+      <div>
       <Progress status={status} />
 
       {visit?.note && doctor && (
@@ -55,6 +57,9 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
         <p className="card mt-6">{patient.name} chose to see their own doctor, so no note will come back through Doc-Ko.</p>
       )}
 
+      </div>
+
+      <div className="side mt-6">
       <dl className="card rows mt-6">
         <div><dt>Specialty</dt><dd>{referral.specialty}</dd></div>
         <div><dt>Reason</dt><dd>{referral.reason}</dd></div>
@@ -69,7 +74,12 @@ export default async function DoctorReferral({ params }: PageProps<"/doctor/refe
         {doctor && <MessageLink thread={doctorThread(referral.id, doctor.id)} name={doctor.name} />}
       </div>
 
+      </div>
+
+      <div>
       <Timeline entries={await loadHistory(demo, { referralId: referral.id })} />
+      </div>
+      </div>
     </>
   );
 }

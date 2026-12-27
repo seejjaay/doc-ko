@@ -110,7 +110,7 @@ export function Shell({ user, unread, children }: { user: User; unread: number; 
         </div>
       </dialog>
 
-      <main id="main" className="mx-auto w-full max-w-2xl px-5 pb-32 pt-5 lg:px-10 lg:pb-16 lg:pt-10 lg:has-[.page-wide]:max-w-6xl">
+      <main id="main" className="mx-auto w-full max-w-2xl px-5 pb-32 pt-5 lg:max-w-3xl lg:px-10 lg:pb-16 lg:pt-10 lg:has-[.page-wide]:max-w-6xl">
         <p className="sr-only">{user.name}, {ROLE_LABEL[user.role].toLowerCase()}</p>
         {children}
       </main>

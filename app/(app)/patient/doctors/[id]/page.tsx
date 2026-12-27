@@ -26,8 +26,10 @@ export default async function DoctorProfile({ params, searchParams }: PageProps<
   return (
     <>
       <PageHead title="Doctor profile" back={referral ? { href: `/patient/${referral.id}/book`, label: "booking" } : { href: `/patient/find?specialty=${encodeURIComponent(doctor.specialty)}`, label: "doctors" }} />
+      <div className="page-wide">
       <ProfileView doctor={doctor} profile={world.profile(doctor.id)} open={open} />
-      {open.length > 0 && <Link href={book} className="btn btn-primary mt-6 w-full">See open times</Link>}
+      {open.length > 0 && <Link href={book} className="btn btn-primary mt-6 w-full lg:w-auto">See open times</Link>}
+      </div>
     </>
   );
 }

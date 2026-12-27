@@ -36,6 +36,8 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
         sub={<>{visitTime(visit.startsAt, visit.isOnline)}. {referrer ? `Referred by ${referrer.name}.` : "Booked without a referral."}</>}
       />
 
+      <div className="page-wide split">
+      <div>
       <section className="card">
         <h2>Sent for this visit</h2>
         {shared.reason || shared.note ? (
@@ -48,8 +50,10 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
         )}
         {visit.payment && <p className="mt-4 text-small text-muted">{peso(visit.payment.amountPhp)} paid online (demo).</p>}
       </section>
+      </div>
 
-      <div className="mt-6">
+      <div className="side mt-6">
+      <div>
         {visit.isOnline && !visit.seenAt && <MeetingLinkForm key={visit.meetingUrl ?? ""} appointmentId={visit.id} current={visit.meetingUrl} />}
         {!visit.seenAt && (
           <div className="flex flex-wrap gap-3">
@@ -78,7 +82,12 @@ export default async function DoctorVisit({ params }: PageProps<"/doctor/visits/
         </Link>
       )}
 
+      </div>
+
+      <div>
       <Timeline entries={history} />
+      </div>
+      </div>
     </>
   );
 }

@@ -8,7 +8,8 @@ export function ProfileView({ doctor, profile, open }: { doctor: Doctor; profile
   const shown = profile?.isPublic ? profile : null;
   const focus = shown?.focus.split(",").map((f) => f.trim()).filter(Boolean) ?? [];
   return (
-    <div className="grid gap-5">
+    <div className="@container">
+    <div className="grid gap-5 @3xl:grid-cols-2 @3xl:items-start">
       <section className="card">
         <div className="flex items-center gap-4">
           <Avatar name={doctor.name} large />
@@ -39,6 +40,7 @@ export function ProfileView({ doctor, profile, open }: { doctor: Doctor; profile
           <dd>{scheduleSummary(open)}{open[0] && <span className="block text-small text-muted">Next: {when(open[0].startsAt)}</span>}</dd>
         </div>
       </dl>
+    </div>
     </div>
   );
 }
